@@ -1,0 +1,191 @@
+import { UserAPI } from "../api/user-api.js";
+import { requireRole } from "../auth.js";
+import { renderNavbar } from "../components/navbar.js";
+import { activeBadge, roleBadge } from "../components/badges.js";
+import { renderPagination } from "../components/pagination.js";
+import { PAGE_SIZE } from "../config.js";
+import {
+  confirmAction,
+  escapeHtml,
+  formatDate,
+  handleApiError,
+  initValidation,
+  notify,
+  setButtonLoading,
+} from "../utils.js";
+
+const state = { page: 1, editingUser: null };
+const addModal = new window.bootstrap.Modal(document.querySelector("#add-employee-modal"));
+const editModal = new window.bootstrap.Modal(document.querySelector("#edit-user-modal"));
+
+function renderUsers(response) {
+  state.users = response.items;
+  const list = document.querySelector("#user-list");
+  const empty = document.querySelector("#user-empty");
+  list.innerHTML = "";
+  empty.classList.toggle("d-none", response.items.length > 0);
+
+  response.items.forEach((user) => {
+    const row = document.createElement("tr");
+    const actions = user.role === "admin"
+      ? '<span class="app-muted">—</span>'
+      : `<div class="d-flex justify-content-end gap-2"><button class="btn btn-sm btn-outline-primary" type="button" data-action="edit" data-id="${user.id}">Edit</button><button class="btn btn-sm ${user.is_active ? "btn-outline-danger" : "btn-outline-success"}" type="button" data-action="toggle" data-id="${user.id}">${user.is_active ? "Deactivate" : "Activate"}</button></div>`;
+    row.innerHTML = `
+      <td class="fw-semibold">${escapeHtml(user.username)}</td>
+      <td>${escapeHtml(user.email)}</td>
+      <td>${escapeHtml(user.department || "—")}</td>
+      <td>${roleBadge(user.role)}</td>
+      <td>${activeBadge(user.is_active)}</td>
+      <td class="text-nowrap">${escapeHtml(formatDate(user.created_at))}</td>
+      <td class="text-end">${actions}</td>`;
+    list.appendChild(row);
+  });
+
+  list.querySelectorAll("[data-action='edit']").forEach((button) => {
+    button.addEventListener("click", () => openEditModal(Number(button.dataset.id)));
+  });
+  list.querySelectorAll("[data-action='toggle']").forEach((button) => {
+    button.addEventListener("click", () => toggleUser(Number(button.dataset.id)));
+  });
+
+  renderPagination("#user-pagination", response, (page) => {
+    state.page = page;
+    loadUsers();
+  });
+}
+
+async function loadUsers() {
+  try {
+    renderUsers(await UserAPI.getAll(state.page, PAGE_SIZE));
+  } catch (error) {
+    handleApiError(error);
+  }
+}
+
+async function addEmployee() {
+  setButtonLoading("#add-employee-button", true);
+  try {
+    await UserAPI.create({
+      username: document.querySelector("#new-username").value.trim(),
+      email: document.querySelector("#new-email").value.trim(),
+      department: document.querySelector("#new-department").value.trim() || null,
+      password: document.querySelector("#new-password").value,
+    });
+    notify.success("Employee created successfully.");
+    document.querySelector("#add-employee-form").reset();
+    addModal.hide();
+    state.page = 1;
+    await loadUsers();
+  } catch (error) {
+    handleApiError(error);
+  } finally {
+    setButtonLoading("#add-employee-button", false);
+  }
+}
+
+function openEditModal(id) {
+  const user = state.users.find((item) => item.id === id);
+  if (!user) return;
+  state.editingUser = user;
+  document.querySelector("#edit-username").value = user.username;
+  document.querySelector("#edit-email").value = user.email;
+  document.querySelector("#edit-department").value = user.department || "";
+  document.querySelector("#edit-password").value = "";
+  editModal.show();
+}
+
+async function saveUser() {
+  const user = state.editingUser;
+  if (!user) return;
+  const username = document.querySelector("#edit-username").value.trim();
+  const email = document.querySelector("#edit-email").value.trim();
+  const department = document.querySelector("#edit-department").value.trim();
+  const password = document.querySelector("#edit-password").value;
+  const data = {};
+
+  if (username !== user.username) data.username = username;
+  if (email !== user.email) data.email = email;
+  if (department !== (user.department || "")) data.department = department || null;
+  if (password) data.password = password;
+
+  if (Object.keys(data).length === 0) {
+    editModal.hide();
+    notify.info("No changes to save.");
+    return;
+  }
+
+  setButtonLoading("#save-user-button", true);
+  try {
+    await UserAPI.update(user.id, data);
+    notify.success("Employee updated successfully.");
+    editModal.hide();
+    await loadUsers();
+  } catch (error) {
+    handleApiError(error);
+  } finally {
+    setButtonLoading("#save-user-button", false);
+  }
+}
+
+async function toggleUser(id) {
+  const user = state.users.find((item) => item.id === id);
+  if (!user || user.role === "admin") return;
+  const isDeactivating = user.is_active;
+  const confirmed = await confirmAction({
+    title: `${isDeactivating ? "Deactivate" : "Activate"} ${user.username}?`,
+    text: isDeactivating ? "Their tickets will be kept and marked as from a deactivated user." : "This employee will be able to access the application again.",
+    confirmText: isDeactivating ? "Deactivate" : "Activate",
+  });
+  if (!confirmed) return;
+
+  try {
+    if (isDeactivating) await UserAPI.deactivate(id);
+    else await UserAPI.activate(id);
+    notify.success(`Employee ${isDeactivating ? "deactivated" : "activated"} successfully.`);
+    await loadUsers();
+  } catch (error) {
+    handleApiError(error);
+  }
+}
+
+async function init() {
+  const currentUser = await requireRole("admin");
+  if (!currentUser) return;
+  renderNavbar("#navbar", currentUser);
+
+  initValidation(
+    "#add-employee-form",
+    {
+      username: { required: true, minlength: 3, maxlength: 50 },
+      email: { required: true, email: true },
+      department: { maxlength: 100 },
+      password: { required: true, minlength: 8, maxlength: 128 },
+      confirm_password: { required: true, equalTo: "#new-password" },
+    },
+    {
+      username: { required: "Username is required.", minlength: "Enter at least 3 characters." },
+      email: { required: "Email is required.", email: "Enter a valid email address." },
+      password: { required: "Password is required.", minlength: "Enter at least 8 characters." },
+      confirm_password: { required: "Please confirm the password.", equalTo: "Passwords must match." },
+    },
+    addEmployee,
+  );
+  initValidation(
+    "#edit-user-form",
+    {
+      username: { required: true, minlength: 3, maxlength: 50 },
+      email: { required: true, email: true },
+      department: { maxlength: 100 },
+      password: { minlength: 8, maxlength: 128 },
+    },
+    {
+      username: { required: "Username is required.", minlength: "Enter at least 3 characters." },
+      email: { required: "Email is required.", email: "Enter a valid email address." },
+      password: { minlength: "Enter at least 8 characters." },
+    },
+    saveUser,
+  );
+  await loadUsers();
+}
+
+init();

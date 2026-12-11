@@ -1,0 +1,129 @@
+import { SERVER_URL } from "./config.js";
+
+const toastrDefaults = {
+  closeButton: true,
+  progressBar: true,
+  positionClass: "toast-top-right",
+  timeOut: 3000,
+};
+
+if (window.toastr) {
+  window.toastr.options = toastrDefaults;
+}
+
+export const notify = {
+  success: (message) => window.toastr.success(message),
+  error: (message) => window.toastr.error(message),
+  warning: (message) => window.toastr.warning(message),
+  info: (message) => window.toastr.info(message),
+};
+
+export async function confirmAction({ title, text, confirmText = "Confirm" }) {
+  const result = await window.Swal.fire({
+    title,
+    text,
+    icon: "question",
+    showCancelButton: true,
+    confirmButtonText: confirmText,
+    cancelButtonText: "Cancel",
+  });
+
+  return result.isConfirmed;
+}
+
+export function getErrorMessage(error) {
+  if (!error?.response) {
+    return "Server not reachable";
+  }
+
+  const { data, status } = error.response;
+  if (status === 422 && Array.isArray(data?.detail)) {
+    return data.detail
+      .map((item) => {
+        const location = Array.isArray(item.loc) ? item.loc.filter(Boolean).join(".") : "field";
+        return `${location}: ${item.msg}`;
+      })
+      .join("; ");
+  }
+
+  if (typeof data?.detail === "string") {
+    return data.detail;
+  }
+
+  return "Something went wrong. Please try again.";
+}
+
+export function handleApiError(error) {
+  notify.error(getErrorMessage(error));
+}
+
+if (window.jQuery?.validator) {
+  window.jQuery.validator.setDefaults({
+    errorElement: "div",
+    errorClass: "invalid-feedback",
+    validClass: "is-valid",
+    highlight: (element) => window.jQuery(element).addClass("is-invalid").removeClass("is-valid"),
+    unhighlight: (element) => window.jQuery(element).removeClass("is-invalid").addClass("is-valid"),
+    errorPlacement: (error, element) => {
+      if (element.parent(".input-group").length) {
+        error.insertAfter(element.parent());
+      } else {
+        error.insertAfter(element);
+      }
+    },
+  });
+}
+
+export function initValidation(formSelector, rules, messages, onValid) {
+  return window.jQuery(formSelector).validate({
+    rules,
+    messages,
+    submitHandler: (form, event) => {
+      event?.preventDefault();
+      void onValid(form, event);
+      return false;
+    },
+  });
+}
+
+export function formatDate(iso) {
+  if (!iso) return "—";
+
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+}
+
+export function escapeHtml(text) {
+  const element = document.createElement("div");
+  element.textContent = text ?? "";
+  return element.innerHTML;
+}
+
+export function getImageUrl(path) {
+  if (!path) return "";
+  return `${SERVER_URL}${path}`;
+}
+
+export function setButtonLoading(button, isLoading) {
+  const element = typeof button === "string" ? document.querySelector(button) : button;
+  if (!element) return;
+
+  if (isLoading) {
+    element.dataset.originalContent = element.innerHTML;
+    element.disabled = true;
+    element.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Loading';
+  } else {
+    element.disabled = false;
+    element.innerHTML = element.dataset.originalContent || element.innerHTML;
+    delete element.dataset.originalContent;
+  }
+}

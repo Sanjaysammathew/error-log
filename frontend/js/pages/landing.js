@@ -1,0 +1,82 @@
+import { AuthAPI } from "../api/auth-api.js";
+import { clearSession, getToken, redirectByRole, saveToken } from "../auth.js";
+import {
+  getErrorMessage,
+  initValidation,
+  notify,
+  setButtonLoading,
+} from "../utils.js";
+
+const pageContent = document.querySelector("#page-content");
+const loginForm = "#login-form";
+const loginButton = "#login-button";
+
+function showPage() {
+  pageContent?.classList.remove("d-none");
+}
+
+async function redirectAuthenticatedUser() {
+  if (!getToken()) {
+    showPage();
+    return;
+  }
+
+  try {
+    const user = await AuthAPI.me();
+    redirectByRole(user);
+  } catch {
+    clearSession();
+    showPage();
+  }
+}
+
+async function handleLogin() {
+  setButtonLoading(loginButton, true);
+
+  try {
+    const username = document.querySelector("#username").value.trim();
+    const password = document.querySelector("#password").value;
+    const tokenResponse = await AuthAPI.login(username, password);
+    saveToken(tokenResponse.access_token);
+    const user = await AuthAPI.me();
+    notify.success(`Welcome, ${user.username}`);
+    redirectByRole(user);
+  } catch (error) {
+    notify.error(getErrorMessage(error));
+  } finally {
+    setButtonLoading(loginButton, false);
+  }
+}
+
+function setupPasswordToggle() {
+  const toggle = document.querySelector(".password-toggle");
+  const password = document.querySelector("#password");
+  const icon = toggle?.querySelector("i");
+
+  toggle?.addEventListener("click", () => {
+    const isPassword = password.type === "password";
+    password.type = isPassword ? "text" : "password";
+    toggle.setAttribute("aria-label", isPassword ? "Hide password" : "Show password");
+    toggle.setAttribute("aria-pressed", String(isPassword));
+    icon.className = isPassword ? "bi bi-eye-slash" : "bi bi-eye";
+  });
+}
+
+function setupValidation() {
+  initValidation(
+    loginForm,
+    {
+      username: { required: true, minlength: 3 },
+      password: { required: true, minlength: 8 },
+    },
+    {
+      username: { required: "Username or email is required.", minlength: "Enter at least 3 characters." },
+      password: { required: "Password is required.", minlength: "Enter at least 8 characters." },
+    },
+    handleLogin,
+  );
+}
+
+setupPasswordToggle();
+setupValidation();
+redirectAuthenticatedUser();

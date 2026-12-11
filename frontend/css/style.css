@@ -1,0 +1,156 @@
+:root {
+  --app-accent: #2563eb;
+  --app-accent-dark: #1d4ed8;
+  --app-background: #f4f7fb;
+  --app-text: #1f2937;
+  --app-muted: #6b7280;
+}
+
+body {
+  background: var(--app-background);
+  color: var(--app-text);
+  min-height: 100vh;
+}
+
+.app-navbar {
+  background: var(--app-accent);
+}
+
+.app-navbar .navbar-brand,
+.app-navbar .nav-link {
+  color: #fff;
+}
+
+.app-navbar .nav-link:hover,
+.app-navbar .nav-link:focus {
+  color: #dbeafe;
+}
+
+.app-card {
+  background: #fff;
+  border: 0;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.25rem 1rem rgba(15, 23, 42, 0.08);
+}
+
+.app-muted {
+  color: var(--app-muted);
+}
+
+.btn-primary {
+  background-color: var(--app-accent);
+  border-color: var(--app-accent);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: var(--app-accent-dark);
+  border-color: var(--app-accent-dark);
+}
+
+.pagination .page-link {
+  color: var(--app-accent);
+}
+
+.pagination .active .page-link {
+  background-color: var(--app-accent);
+  border-color: var(--app-accent);
+}
+
+.badge {
+  font-weight: 600;
+}
+
+.table > :not(caption) > * > * {
+  padding-block: 0.9rem;
+}
+
+.table thead th {
+  color: var(--app-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ticket-image {
+  border-radius: 0.5rem;
+  max-height: 18rem;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.ticket-description {
+  white-space: pre-wrap;
+}
+
+.ticket-meta dt,
+.ticket-meta dd {
+  margin-bottom: 1rem;
+}
+
+.remark-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.remark-bubble {
+  border-radius: 0.75rem;
+  max-width: 82%;
+  padding: 1rem;
+}
+
+.remark-own {
+  align-self: flex-end;
+  background: #dbeafe;
+}
+
+.remark-admin {
+  align-self: flex-start;
+  background: #f1f5f9;
+}
+
+@media (max-width: 575.98px) {
+  .remark-bubble {
+    max-width: 100%;
+  }
+}
+
+.landing-hero {
+  min-height: 58vh;
+  display: flex;
+  align-items: center;
+}
+
+.eyebrow {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+}
+
+.login-card {
+  max-width: 30rem;
+  margin-inline: auto;
+}
+
+.feature-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.feature-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0.5rem 1.25rem rgba(15, 23, 42, 0.1);
+}
+
+.feature-icon {
+  color: var(--app-accent);
+  font-size: 1.5rem;
+}
+
+@media (max-width: 991.98px) {
+  .landing-hero {
+    min-height: auto;
+  }
+}
