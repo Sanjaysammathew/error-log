@@ -94,7 +94,9 @@ def test_field_update_creates_one_history_row_per_changed_field(
     assert history.status_code == 200
     items = history.json()["items"]
     updated = [item for item in items if item["action"] == "field_updated"]
-    assert {item["field_name"] for item in updated} == {"title", "priority"}
+    assert {item["field_name"] for item in updated} == {
+        "title", "priority", "due_date"
+    }
 
 
 def test_global_history_can_be_filtered_by_ticket(

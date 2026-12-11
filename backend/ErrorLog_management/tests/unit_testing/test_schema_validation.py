@@ -33,19 +33,9 @@ def test_ticket_update_rejects_explicit_null(field):
         TicketUpdate(**{field: None})
 
 
-def test_ticket_create_rejects_past_due_date_and_accepts_naive_future():
-    with pytest.raises(ValidationError):
-        TicketCreate(
-            title="Past due",
-            due_date=datetime.now(timezone.utc) - timedelta(days=1),
-        )
-
-    ticket = TicketCreate(
-        title="Future due",
-        due_date=datetime.now(timezone.utc).replace(tzinfo=None)
-        + timedelta(days=1),
-    )
-    assert ticket.due_date is not None
+def test_ticket_create_does_not_accept_due_date_input():
+    ticket = TicketCreate(title="Automatic due date")
+    assert "due_date" not in TicketCreate.model_fields
 
 
 def test_ticket_description_length_and_whitespace():

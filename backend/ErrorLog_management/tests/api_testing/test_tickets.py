@@ -78,7 +78,7 @@ def test_employee_cannot_view_another_employees_ticket(
     assert response.status_code == 404
 
 
-def test_invalid_status_transition_returns_400(
+def test_invalid_status_transition_returns_409(
     client, employee_headers, admin_headers
 ):
     ticket = create_ticket(client, employee_headers)
@@ -89,8 +89,8 @@ def test_invalid_status_transition_returns_400(
         headers=admin_headers,
     )
 
-    assert response.status_code == 400
-    assert response.json() == {"detail": "Cannot change a ticket from open to closed"}
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Cannot change status from open to closed"}
 
 
 def test_admin_can_update_ticket_fields(client, employee_headers, admin_headers):

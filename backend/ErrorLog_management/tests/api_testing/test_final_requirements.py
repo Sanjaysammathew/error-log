@@ -132,7 +132,7 @@ def test_employee_cannot_read_another_ticket(
     assert response.status_code == 404
 
 
-def test_invalid_status_transition_is_400(
+def test_invalid_status_transition_is_409(
     client, employee_headers, admin_headers
 ):
     created = client.post(
@@ -151,7 +151,7 @@ def test_invalid_status_transition_is_400(
         json={"status": "closed"},
         headers=admin_headers,
     )
-    assert response.status_code == 400
+    assert response.status_code == 409
 
 
 def test_remark_rules(client, employee_headers, admin_headers):
@@ -331,9 +331,13 @@ def test_closed_ticket_cannot_be_modified_or_commented(
         headers=employee_headers,
     )
 
-    for response in (update, remark, image):
+    for response, action in zip(
+        (update, remark, image), ("edit ticket", "add remark", "upload image")
+    ):
         assert response.status_code == 409
-        assert response.json()["detail"] == "Closed tickets cannot be modified"
+        assert response.json()["detail"] == (
+            f"Cannot {action} when ticket is closed"
+        )
 
 
 def test_empty_ticket_patch_does_not_change_timestamp_or_add_history(

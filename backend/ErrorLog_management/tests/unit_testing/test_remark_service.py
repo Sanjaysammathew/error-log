@@ -5,7 +5,7 @@ import pytest
 
 from app.exceptions.custom_exceptions import TicketNotFoundError
 from app.models.error_ticket import ErrorTickets
-from app.models.enums import UserRole
+from app.models.enums import TicketStatus, UserRole
 from app.models.ticket_remark import TicketRemark
 from app.models.user import user
 from app.repositories.interfaces.ticket_interface import TicketInterface
@@ -29,6 +29,7 @@ def make_ticket():
         title="Printer issue",
         created_by_id=3,
         assigned_admin_id=1,
+        status=TicketStatus.OPEN,
     )
 
 
@@ -90,6 +91,7 @@ async def test_get_remarks_returns_paginated_items(remark_service, ticket_reposi
         user_id=3,
         remark="Investigating",
         created_at=datetime.now(timezone.utc),
+        user=user(id=3, username="employee", role=UserRole.EMPLOYEE),
     )
     ticket_repository.get_remarks.return_value = [remark]
     ticket_repository.count_remarks.return_value = 1

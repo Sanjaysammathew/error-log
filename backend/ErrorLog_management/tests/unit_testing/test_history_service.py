@@ -7,6 +7,8 @@ import pytest
 from app.exceptions.custom_exceptions import TicketNotFoundError
 from app.models.enums import TicketHistoryAction
 from app.models.ticket_history import TicketHistory
+from app.models.user import user
+from app.models.enums import UserRole
 from app.repositories.interfaces.ticket_interface import TicketInterface
 from app.services.history_service import HistoryService
 from app.services.ticket_service import build_history_rows
@@ -61,6 +63,7 @@ async def test_get_history_returns_paginated_items(history_service, ticket_repos
             previous_value="open",
             new_value="in_progress",
             changed_by_id=1,
+            changed_by=user(id=1, username="admin", role=UserRole.ADMIN),
             created_at=datetime.now(timezone.utc),
         )
     ]
