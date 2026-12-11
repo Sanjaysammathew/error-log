@@ -294,16 +294,20 @@ class TicketService:
         )
 
         if (
-            new_status == TicketStatus.CLOSED
+            new_status in {TicketStatus.RESOLVED, TicketStatus.CLOSED}
             and updated_ticket.created_by is not None
             and updated_ticket.created_by.is_active
         ):
             try:
-                await self.email_service.send_ticket_closed(updated_ticket)
+                if new_status == TicketStatus.RESOLVED:
+                    await self.email_service.send_ticket_resolved(updated_ticket)
+                else:
+                    await self.email_service.send_ticket_closed(updated_ticket)
             except Exception:
                 logger.exception(
-                    "Ticket %s was closed, but its notification email failed",
+                    "Ticket %s was %s, but its notification email failed",
                     updated_ticket.ticket_number,
+                    new_status.value,
                 )
         return updated_ticket
 

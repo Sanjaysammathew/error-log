@@ -121,6 +121,20 @@ class EmailService:
             ),
         )
 
+    async def send_ticket_resolved(self, ticket: ErrorTickets) -> None:
+        """Send a ticket resolved notification to its creator."""
+        if ticket.created_by is None:
+            raise EmailDeliveryError("Ticket owner is unavailable for notification")
+        await self.send_email(
+            ticket.created_by.email,
+            f"Ticket resolved: {ticket.ticket_number}",
+            (
+                f"Your ticket {ticket.ticket_number} has been resolved.\n\n"
+                f"Title: {ticket.title}\n"
+                f"Status: {ticket.status}\n"
+            ),
+        )
+
     async def send_due_date_extended(self, ticket: ErrorTickets) -> None:
         if ticket.created_by is None:
             raise EmailDeliveryError("Ticket owner is unavailable for notification")
