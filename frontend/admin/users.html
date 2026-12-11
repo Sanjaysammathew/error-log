@@ -14,17 +14,34 @@
   <body>
     <div id="navbar"></div>
     <main class="container py-4 py-lg-5">
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+      <div class="page-header">
         <div>
-          <p class="eyebrow text-primary fw-semibold mb-2">Admin workspace</p>
-          <h1 class="h2 mb-0">Users</h1>
+          <p class="page-kicker">admin / identity registry</p>
+          <h1>Users</h1>
+          <p class="page-subtitle">Manage workspace access while preserving the audit trail.</p>
         </div>
-        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#add-employee-modal">
-          <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Add Employee
-        </button>
+        <div class="d-flex align-items-center gap-3">
+          <span class="workspace-status d-none d-sm-inline-flex"><span class="live-dot"></span>DIRECTORY ONLINE</span>
+          <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#add-employee-modal">
+            <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Add Employee
+          </button>
+        </div>
       </div>
 
-      <section class="app-card p-3 p-md-4">
+      <section class="kpi-grid" aria-label="User summary">
+        <div class="kpi-card"><div class="kpi-label">Total users</div><div class="kpi-value" id="users-total">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">Active</div><div class="kpi-value" id="users-active">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">Inactive</div><div class="kpi-value" id="users-inactive">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">Visible now</div><div class="kpi-value" id="users-page">—</div><span class="kpi-meta">this page</span></div>
+      </section>
+
+      <div class="toolbar">
+        <span class="toolbar-label"><i class="bi bi-shield-check me-2" aria-hidden="true"></i>Access registry</span>
+        <span class="workspace-status">PAGE <span id="users-page-label">01</span></span>
+      </div>
+
+      <section class="app-card table-panel">
+        <div class="table-panel-header"><span class="table-panel-title">Workspace identities</span><span class="workspace-status"><span class="live-dot"></span>SYNCED</span></div>
         <div class="table-responsive">
           <table class="table align-middle mb-0">
             <thead>

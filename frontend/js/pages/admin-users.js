@@ -12,6 +12,7 @@ import {
   initValidation,
   notify,
   setButtonLoading,
+  setTableLoading,
 } from "../utils.js";
 
 const state = { page: 1, editingUser: null };
@@ -20,9 +21,15 @@ const editModal = new window.bootstrap.Modal(document.querySelector("#edit-user-
 
 function renderUsers(response) {
   state.users = response.items;
+  const activeCount = response.items.filter((user) => user.is_active).length;
+  document.querySelector("#users-total").textContent = response.total;
+  document.querySelector("#users-active").textContent = activeCount;
+  document.querySelector("#users-inactive").textContent = response.items.length - activeCount;
+  document.querySelector("#users-page").textContent = response.items.length;
+  document.querySelector("#users-page-label").textContent = String(response.page).padStart(2, "0");
   const list = document.querySelector("#user-list");
   const empty = document.querySelector("#user-empty");
-  list.innerHTML = "";
+  setTableLoading(list, 7, false);
   empty.classList.toggle("d-none", response.items.length > 0);
 
   response.items.forEach((user) => {
@@ -55,9 +62,12 @@ function renderUsers(response) {
 }
 
 async function loadUsers() {
+  const list = document.querySelector("#user-list");
+  setTableLoading(list, 7, true);
   try {
     renderUsers(await UserAPI.getAll(state.page, PAGE_SIZE));
   } catch (error) {
+    setTableLoading(list, 7, false);
     handleApiError(error);
   }
 }

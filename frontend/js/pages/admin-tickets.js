@@ -4,14 +4,22 @@ import { renderNavbar } from "../components/navbar.js";
 import { overdueBadge, priorityBadge, statusBadge } from "../components/badges.js";
 import { renderPagination } from "../components/pagination.js";
 import { PAGE_SIZE } from "../config.js";
-import { escapeHtml, formatDate, handleApiError } from "../utils.js";
+import { escapeHtml, formatDate, handleApiError, setTableLoading } from "../utils.js";
 
 const state = { page: 1 };
 
 function renderTickets(response) {
+  const visibleOpen = response.items.filter((ticket) => ["open", "in_progress"].includes(ticket.status)).length;
+  const visibleOverdue = response.items.filter((ticket) => ticket.is_overdue).length;
+  const visibleEdited = response.items.filter((ticket) => ticket.last_edited_by_employee).length;
+  document.querySelector("#admin-total").textContent = response.total;
+  document.querySelector("#admin-open").textContent = visibleOpen;
+  document.querySelector("#admin-overdue").textContent = visibleOverdue;
+  document.querySelector("#admin-edited").textContent = visibleEdited;
+  document.querySelector("#admin-page-label").textContent = String(response.page).padStart(2, "0");
   const list = document.querySelector("#ticket-list");
   const empty = document.querySelector("#ticket-empty");
-  list.innerHTML = "";
+  setTableLoading(list, 8, false);
   empty.classList.toggle("d-none", response.items.length > 0);
 
   response.items.forEach((ticket) => {
@@ -41,6 +49,8 @@ function renderTickets(response) {
 }
 
 async function loadTickets() {
+  const list = document.querySelector("#ticket-list");
+  setTableLoading(list, 8, true);
   try {
     const status = document.querySelector("#status-filter").value;
     const creatorValue = document.querySelector("#creator-filter").value;
@@ -49,6 +59,7 @@ async function loadTickets() {
       creator_active: creatorValue === "" ? "" : creatorValue === "true",
     }));
   } catch (error) {
+    setTableLoading(list, 8, false);
     handleApiError(error);
   }
 }

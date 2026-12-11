@@ -127,3 +127,21 @@ export function setButtonLoading(button, isLoading) {
     delete element.dataset.originalContent;
   }
 }
+
+export function setTableLoading(container, columnCount, isLoading) {
+  const element = typeof container === "string" ? document.querySelector(container) : container;
+  if (!element) return;
+
+  element.setAttribute("aria-busy", String(isLoading));
+  if (!isLoading) {
+    element.replaceChildren();
+    return;
+  }
+
+  const cells = Array.from({ length: columnCount }, () => (
+    '<td><span class="skeleton skeleton-line" aria-hidden="true"></span></td>'
+  )).join("");
+  element.innerHTML = Array.from({ length: 3 }, () => (
+    `<tr class="table-skeleton" aria-hidden="true">${cells}</tr>`
+  )).join("");
+}

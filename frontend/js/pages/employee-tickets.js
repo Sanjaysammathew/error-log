@@ -11,15 +11,23 @@ import {
   initValidation,
   notify,
   setButtonLoading,
+  setTableLoading,
 } from "../utils.js";
 
 const state = { page: 1 };
 const modal = new window.bootstrap.Modal(document.querySelector("#new-ticket-modal"));
 
 function renderTickets(response) {
+  const visibleOpen = response.items.filter((ticket) => ["open", "in_progress"].includes(ticket.status)).length;
+  const visibleOverdue = response.items.filter((ticket) => ticket.is_overdue).length;
+  document.querySelector("#employee-total").textContent = response.total;
+  document.querySelector("#employee-open").textContent = visibleOpen;
+  document.querySelector("#employee-overdue").textContent = visibleOverdue;
+  document.querySelector("#employee-page").textContent = response.items.length;
+  document.querySelector("#employee-page-label").textContent = String(response.page).padStart(2, "0");
   const list = document.querySelector("#ticket-list");
   const empty = document.querySelector("#ticket-empty");
-  list.innerHTML = "";
+  setTableLoading(list, 7, false);
   empty.classList.toggle("d-none", response.items.length > 0);
 
   response.items.forEach((ticket) => {
@@ -45,9 +53,12 @@ function renderTickets(response) {
 }
 
 async function loadTickets() {
+  const list = document.querySelector("#ticket-list");
+  setTableLoading(list, 7, true);
   try {
     renderTickets(await TicketAPI.getMine(state.page, PAGE_SIZE));
   } catch (error) {
+    setTableLoading(list, 7, false);
     handleApiError(error);
   }
 }

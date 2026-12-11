@@ -14,17 +14,34 @@
   <body>
     <div id="navbar"></div>
     <main class="container py-4 py-lg-5">
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+      <div class="page-header">
         <div>
-          <p class="eyebrow text-primary fw-semibold mb-2">Employee workspace</p>
-          <h1 class="h2 mb-0">My Tickets</h1>
+          <p class="page-kicker">employee / ticket stream</p>
+          <h1>My Tickets</h1>
+          <p class="page-subtitle">Monitor the issues you reported and their path to resolution.</p>
         </div>
-        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#new-ticket-modal">
+        <div class="d-flex align-items-center gap-3">
+          <span class="workspace-status d-none d-sm-inline-flex"><span class="live-dot"></span>SYNCED</span>
+          <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#new-ticket-modal">
           <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> New Ticket
-        </button>
+          </button>
+        </div>
       </div>
 
-      <section class="app-card p-3 p-md-4" aria-labelledby="tickets-heading">
+      <section class="kpi-grid" aria-label="Ticket summary">
+        <div class="kpi-card"><div class="kpi-label">Total tickets</div><div class="kpi-value" id="employee-total">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">Open on page</div><div class="kpi-value" id="employee-open">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">Overdue on page</div><div class="kpi-value" id="employee-overdue">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">Visible now</div><div class="kpi-value" id="employee-page">—</div><span class="kpi-meta">this page</span></div>
+      </section>
+
+      <div class="toolbar">
+        <span class="toolbar-label"><i class="bi bi-list-task me-2" aria-hidden="true"></i>Ticket stream</span>
+        <span class="workspace-status"><span class="live-dot"></span>LIVE VIEW</span>
+      </div>
+
+      <section class="app-card table-panel" aria-labelledby="tickets-heading">
+        <div class="table-panel-header"><span class="table-panel-title">Recent activity</span><span class="workspace-status">PAGE <span id="employee-page-label">01</span></span></div>
         <h2 class="visually-hidden" id="tickets-heading">My ticket list</h2>
         <div class="table-responsive">
           <table class="table align-middle mb-0">

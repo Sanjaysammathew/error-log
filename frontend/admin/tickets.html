@@ -14,32 +14,46 @@
   <body>
     <div id="navbar"></div>
     <main class="container py-4 py-lg-5">
-      <div class="mb-4">
-        <p class="eyebrow text-primary fw-semibold mb-2">Admin workspace</p>
-        <h1 class="h2 mb-0">All Tickets</h1>
+      <div class="page-header">
+        <div>
+          <p class="page-kicker">admin / ticket telemetry</p>
+          <h1>All Tickets</h1>
+          <p class="page-subtitle">A high-signal view of every issue across the workspace.</p>
+        </div>
+        <span class="workspace-status"><span class="live-dot"></span>LIVE INGEST</span>
       </div>
 
-      <section class="app-card p-3 p-md-4">
-        <div class="row g-3 mb-4">
-          <div class="col-sm-6 col-md-3">
-            <label class="form-label" for="status-filter">Status</label>
-            <select class="form-select" id="status-filter">
-              <option value="">All</option>
+      <section class="kpi-grid" aria-label="Ticket summary">
+        <div class="kpi-card"><div class="kpi-label">Total tickets</div><div class="kpi-value" id="admin-total">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">Open on page</div><div class="kpi-value" id="admin-open">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">Overdue on page</div><div class="kpi-value" id="admin-overdue">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">Employee edits</div><div class="kpi-value" id="admin-edited">—</div><span class="kpi-meta">visible page</span></div>
+      </section>
+
+      <section class="toolbar" aria-label="Ticket filters">
+        <span class="toolbar-label"><i class="bi bi-sliders2 me-2" aria-hidden="true"></i>Filter stream</span>
+        <div class="row g-2 ms-auto">
+          <div class="col-auto"><label class="visually-hidden" for="status-filter">Status</label>
+            <select class="form-select form-select-sm" id="status-filter">
+              <option value="">All statuses</option>
               <option value="open">Open</option>
               <option value="in_progress">In progress</option>
               <option value="resolved">Resolved</option>
               <option value="closed">Closed</option>
             </select>
           </div>
-          <div class="col-sm-6 col-md-3">
-            <label class="form-label" for="creator-filter">Creator</label>
-            <select class="form-select" id="creator-filter">
-              <option value="">All</option>
-              <option value="true">Active</option>
-              <option value="false">Deactivated</option>
+          <div class="col-auto"><label class="visually-hidden" for="creator-filter">Creator</label>
+            <select class="form-select form-select-sm" id="creator-filter">
+              <option value="">All creators</option>
+              <option value="true">Active creators</option>
+              <option value="false">Deactivated creators</option>
             </select>
           </div>
         </div>
+      </section>
+
+      <section class="app-card table-panel">
+        <div class="table-panel-header"><span class="table-panel-title">Ticket telemetry</span><span class="workspace-status">PAGE <span id="admin-page-label">01</span></span></div>
         <div class="table-responsive">
           <table class="table align-middle mb-0">
             <thead>
