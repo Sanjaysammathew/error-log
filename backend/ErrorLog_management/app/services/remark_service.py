@@ -1,14 +1,12 @@
-from app.exceptions.custom_exceptions import (
-    TicketConflictError,
-    TicketNotFoundError,
-)
+from app.exceptions.custom_exceptions import TicketNotFoundError
 from app.models.error_ticket import ErrorTickets
-from app.models.enums import TicketHistoryAction, TicketStatus
+from app.models.enums import TicketHistoryAction
 from app.models.ticket_remark import TicketRemark
 from app.models.ticket_history import TicketHistory
 from app.models.user import user
 from app.repositories.interfaces.ticket_interface import TicketInterface
 from app.schemas.ticket_remarkSchema import RemarkCreate, RemarkListResponse
+from app.services.ticket_rules import REMARK_ALLOWED, ensure_status
 
 
 class RemarkService:
@@ -26,8 +24,7 @@ class RemarkService:
     ) -> TicketRemark:
         """Add a remark when the ticket exists and is in scope."""
         ticket = await self._get_ticket(ticket_id, owner_id)
-        if ticket.status == TicketStatus.CLOSED:
-            raise TicketConflictError("Closed tickets cannot be modified")
+        ensure_status(ticket, REMARK_ALLOWED, "add remark")
         remark = TicketRemark(
             ticket_id=ticket.id,
             user_id=current_user.id,

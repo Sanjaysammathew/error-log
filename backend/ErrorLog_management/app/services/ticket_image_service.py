@@ -1,13 +1,14 @@
 from fastapi import UploadFile
 
 from app.exceptions.custom_exceptions import TicketConflictError
-from app.models.enums import TicketHistoryAction, TicketStatus
+from app.models.enums import TicketHistoryAction
 from app.models.ticket_history import TicketHistory
 from app.models.user import user
 from app.models.error_ticket import ErrorTickets
 from app.repositories.interfaces.ticket_interface import TicketInterface
 from app.scripts.file_handler import delete_image, save_image
 from app.services.ticket_service import TicketService
+from app.services.ticket_rules import IMAGE_UPLOAD_ALLOWED, ensure_status
 
 
 class TicketImageService:
@@ -36,8 +37,7 @@ class TicketImageService:
     ) -> ErrorTickets:
         """Store an uploaded image and associate it with an eligible ticket."""
         ticket = await self.ticket_service.get_ticket_by_id(ticket_id, owner_id)
-        if ticket.status == TicketStatus.CLOSED:
-            raise TicketConflictError("Closed tickets cannot be modified")
+        ensure_status(ticket, IMAGE_UPLOAD_ALLOWED, "upload image")
         if ticket.image_path:
             raise TicketConflictError("A ticket can have only one image")
 
@@ -52,6 +52,6 @@ class TicketImageService:
         )
         try:
             return await self.ticket_repository.save_ticket(ticket, [history])
-        except TicketConflictError:
+        except Exception:
             await delete_image(file_path)
             raise

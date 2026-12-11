@@ -121,3 +121,13 @@ class EmailService:
             ),
         )
 
+    async def send_due_date_extended(self, ticket: ErrorTickets) -> None:
+        if ticket.created_by is None:
+            raise EmailDeliveryError("Ticket owner is unavailable for notification")
+        await self.send_email(
+            ticket.created_by.email,
+            f"Due date updated: {ticket.ticket_number}",
+            f"The due date for ticket {ticket.ticket_number} is now "
+            f"{ticket.due_date:%d %b %Y %H:%M UTC}.",
+        )
+

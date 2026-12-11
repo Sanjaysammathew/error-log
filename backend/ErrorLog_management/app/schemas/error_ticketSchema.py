@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 from app.models.enums import TicketPriority, TicketStatus
 from app.schemas.userSchema import UserResponse
@@ -14,7 +14,6 @@ class TicketBase(BaseModel):
     title: str = Field(..., min_length=3, max_length=100)
     description: str | None = Field(default=None, max_length=255)
     priority: TicketPriority = TicketPriority.MEDIUM
-    due_date: datetime | None = None
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -22,28 +21,12 @@ class TicketBase(BaseModel):
 class TicketCreate(TicketBase):
     """Validate the information supplied when opening a ticket."""
 
-    @field_validator("due_date")
-    @classmethod
-    def due_date_not_in_past(cls, value: datetime | None) -> datetime | None:
-        if value is None:
-            return None
-        due_date = (
-            value.replace(tzinfo=timezone.utc)
-            if value.tzinfo is None
-            else value
-        )
-        if due_date < datetime.now(timezone.utc):
-            raise ValueError("due_date cannot be in the past")
-        return value
-
-
 class TicketUpdate(BaseModel):
     """Validate editable ticket fields."""
 
     title: str | None = Field(default=None, min_length=3, max_length=100)
     description: str | None = None
     priority: TicketPriority | None = None
-    due_date: datetime | None = None
 
     @model_validator(mode="after")
     def reject_null_non_nullable_fields(self) -> "TicketUpdate":
@@ -53,10 +36,28 @@ class TicketUpdate(BaseModel):
         return self
 
 
+class EmployeeTicketUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    title: str | None = Field(default=None, min_length=3, max_length=100)
+    description: str | None = Field(default=None, max_length=255)
+
+    @model_validator(mode="after")
+    def reject_null_title(self) -> "EmployeeTicketUpdate":
+        if "title" in self.model_fields_set and self.title is None:
+            raise ValueError("title cannot be null")
+        return self
+
+
 class TicketUpdateStatus(BaseModel):
     """Validate a requested ticket status."""
 
     status: TicketStatus
+
+
+class ExtendDueDate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    extra_days: int = Field(..., ge=1, le=30)
+    reason: str = Field(..., min_length=5, max_length=2000)
 
 
 class TicketResponse(TicketBase):
@@ -73,11 +74,23 @@ class TicketResponse(TicketBase):
     updated_at: datetime
     image_url: str | None = None
     creator_active: bool = True
+    due_date: datetime | None = None
+    last_edited_by_employee: bool = False
 
     created_by: UserResponse | None = None
     assigned_admin: UserResponse | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @computed_field
+    @property
+    def is_overdue(self) -> bool:
+        return (
+            self.due_date is not None
+            and self.status not in {TicketStatus.RESOLVED, TicketStatus.CLOSED}
+            and self.due_date.replace(tzinfo=timezone.utc)
+            < datetime.now(timezone.utc)
+        )
 
 
 class TicketListResponse(BaseModel):

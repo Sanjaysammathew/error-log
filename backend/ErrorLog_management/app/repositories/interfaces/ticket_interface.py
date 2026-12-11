@@ -78,11 +78,21 @@ class TicketInterface(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def latest_field_update_employee_flags(self, ticket_ids: list[int]) -> dict[int, bool]:
+        raise NotImplementedError
+
+    @abstractmethod
     async def save_ticket(
         self,
         ticket: ErrorTickets,
         history_rows: list[TicketHistory] | None = None,
     ) -> ErrorTickets:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def extend_ticket_due_date(
+        self, ticket: ErrorTickets, history_rows: list[TicketHistory], remark: TicketRemark
+    ) -> None:
         raise NotImplementedError
 
     @abstractmethod

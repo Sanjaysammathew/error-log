@@ -25,16 +25,6 @@ class TicketStatus(str, Enum):
     CLOSED = "closed"
 
 
-ALLOWED_STATUS_TRANSITIONS: dict[TicketStatus, frozenset[TicketStatus]] = {
-    TicketStatus.OPEN: frozenset({TicketStatus.IN_PROGRESS, TicketStatus.RESOLVED}),
-    TicketStatus.IN_PROGRESS: frozenset({TicketStatus.OPEN, TicketStatus.RESOLVED}),
-    TicketStatus.RESOLVED: frozenset(
-        {TicketStatus.CLOSED, TicketStatus.IN_PROGRESS}
-    ),
-    TicketStatus.CLOSED: frozenset(),
-}
-
-
 class TicketHistoryAction(str, Enum):
     """Actions recorded in the ticket audit log."""
 

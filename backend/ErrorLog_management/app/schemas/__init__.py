@@ -15,6 +15,7 @@ from app.schemas.ticket_remarkSchema import (
     RemarkCreate,
     RemarkListResponse,
     RemarkResponse,
+    RemarkUser,
 )
 from app.schemas.ticket_historySchema import (
     TicketHistoryListResponse,
@@ -31,6 +32,7 @@ __all__ = [
     "RemarkCreate",
     "RemarkListResponse",
     "RemarkResponse",
+    "RemarkUser",
     "TicketBase",
     "TicketCreate",
     "TicketListResponse",

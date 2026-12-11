@@ -9,7 +9,7 @@ from app.exceptions.custom_exceptions import (
     InvalidTicketDataError,
 )
 from app.models.error_ticket import ErrorTickets
-from app.models.enums import TicketStatus
+from app.models.enums import TicketHistoryAction, TicketStatus, UserRole
 from app.models.ticket_remark import TicketRemark
 from app.models.ticket_history import TicketHistory
 from app.models.user import user
@@ -114,6 +114,23 @@ class TicketRepository(TicketInterface):
         result = await self.db.execute(query)
         return result.scalar_one()
 
+    async def latest_field_update_employee_flags(self, ticket_ids: list[int]) -> dict[int, bool]:
+        if not ticket_ids:
+            return {}
+        latest = (
+            select(TicketHistory.ticket_id.label("ticket_id"), func.max(TicketHistory.id).label("history_id"))
+            .where(TicketHistory.ticket_id.in_(ticket_ids), TicketHistory.action == TicketHistoryAction.FIELD_UPDATED)
+            .group_by(TicketHistory.ticket_id)
+            .subquery()
+        )
+        result = await self.db.execute(
+            select(TicketHistory.ticket_id, user.role)
+            .join(latest, TicketHistory.id == latest.c.history_id)
+            .join(user, TicketHistory.changed_by_id == user.id)
+        )
+        flags = {ticket_id: role == UserRole.EMPLOYEE for ticket_id, role in result.all()}
+        return {ticket_id: flags.get(ticket_id, False) for ticket_id in ticket_ids}
+
     async def get_ticket_by_id(self, ticket_id: int) -> ErrorTickets | None:
         """Find a support ticket by its identifier.
 
@@ -148,6 +165,22 @@ class TicketRepository(TicketInterface):
         await self.db.refresh(ticket, ["created_by", "assigned_admin"])
         return ticket
 
+    async def extend_ticket_due_date(
+        self,
+        ticket: ErrorTickets,
+        history_rows: list[TicketHistory],
+        remark: TicketRemark,
+    ) -> None:
+        self.db.add(ticket)
+        self.db.add_all(history_rows)
+        self.db.add(remark)
+        try:
+            await self.db.commit()
+        except Exception:
+            await self.db.rollback()
+            raise
+        await self.db.refresh(ticket, ["created_by", "assigned_admin"])
+
     async def commit(self) -> None:
         """Persist the pending database changes.
 
@@ -170,6 +203,7 @@ class TicketRepository(TicketInterface):
         except IntegrityError as exc:
             await self.db.rollback()
             raise TicketConflictError from exc
+        await self.db.refresh(remark, ["user", "ticket"])
         return remark
 
     async def get_remarks(
@@ -183,7 +217,7 @@ class TicketRepository(TicketInterface):
                 selectinload(TicketRemark.user),
             )
             .where(TicketRemark.ticket_id == ticket_id)
-            .order_by(TicketRemark.created_at.asc())
+            .order_by(TicketRemark.created_at.asc(), TicketRemark.id.asc())
             .offset(offset)
             .limit(limit)
         )
@@ -204,7 +238,7 @@ class TicketRepository(TicketInterface):
         limit: int,
     ) -> list[TicketHistory]:
         """Retrieve one ordered page of ticket history."""
-        query = select(TicketHistory)
+        query = select(TicketHistory).options(selectinload(TicketHistory.changed_by))
         if ticket_id is not None:
             query = query.where(TicketHistory.ticket_id == ticket_id)
         result = await self.db.execute(

@@ -1,6 +1,15 @@
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
+from app.models.enums import UserRole
+
+
+class RemarkUser(BaseModel):
+    id: int
+    username: str
+    role: UserRole
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class RemarkCreate(BaseModel):
@@ -22,6 +31,7 @@ class RemarkResponse(BaseModel):
     ticket_id: int
     ticket_number: str | None = None
     user_id: int
+    user: RemarkUser
     remark: str
     created_at: datetime
 

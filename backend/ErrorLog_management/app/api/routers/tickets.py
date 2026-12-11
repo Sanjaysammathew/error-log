@@ -5,10 +5,12 @@ from app.models.enums import TicketStatus, UserRole
 from app.models.user import user
 from app.schemas.error_ticketSchema import (
     TicketCreate,
+    EmployeeTicketUpdate,
     TicketListResponse,
     TicketResponse,
     TicketUpdate,
     TicketUpdateStatus,
+    ExtendDueDate,
 )
 from app.services.ticket_service import TicketService
 
@@ -81,6 +83,16 @@ async def update_ticket(
     )
 
 
+@router.patch("/my/{ticket_id}", response_model=TicketResponse)
+async def update_my_ticket(
+    ticket_id: int,
+    data: EmployeeTicketUpdate,
+    current_user: user = Depends(require_roles(UserRole.EMPLOYEE)),
+    service: TicketService = Depends(get_ticket_service),
+) -> TicketResponse:
+    return await service.update_my_ticket(ticket_id, data, current_user)
+
+
 @router.patch("/{ticket_id}/status", response_model=TicketResponse)
 async def update_ticket_status(
     ticket_id: int,
@@ -92,3 +104,13 @@ async def update_ticket_status(
     return await ticket_service.update_ticket_status(
         ticket_id, update_data.status, current_user
     )
+
+
+@router.post("/{ticket_id}/extend-due-date", response_model=TicketResponse)
+async def extend_due_date(
+    ticket_id: int,
+    data: ExtendDueDate,
+    ticket_service: TicketService = Depends(get_ticket_service),
+    current_user: user = Depends(require_roles(UserRole.ADMIN)),
+) -> TicketResponse:
+    return await ticket_service.extend_due_date(ticket_id, data, current_user)
