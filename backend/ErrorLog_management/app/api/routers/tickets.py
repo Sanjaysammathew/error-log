@@ -1,0 +1,94 @@
+from fastapi import APIRouter, Depends, Query, status
+
+from app.api.dependency.dependencies import get_ticket_service, require_roles
+from app.models.enums import TicketStatus, UserRole
+from app.models.user import user
+from app.schemas.error_ticketSchema import (
+    TicketCreate,
+    TicketListResponse,
+    TicketResponse,
+    TicketUpdate,
+    TicketUpdateStatus,
+)
+from app.services.ticket_service import TicketService
+
+router = APIRouter(prefix="/tickets", tags=["tickets"])
+
+
+@router.post("", response_model=TicketResponse, status_code=status.HTTP_201_CREATED)
+async def create_ticket(
+    ticket_data: TicketCreate,
+    ticket_service: TicketService = Depends(get_ticket_service),
+    current_user: user = Depends(require_roles(UserRole.EMPLOYEE)),
+) -> TicketResponse:
+    """Create an open ticket for the authenticated employee."""
+    return await ticket_service.create_ticket(ticket_data, current_user)
+
+
+@router.get("/my", response_model=TicketListResponse)
+async def get_my_tickets(
+    page: int = Query(1, ge=1),
+    size: int = Query(10, ge=1, le=100),
+    ticket_service: TicketService = Depends(get_ticket_service),
+    current_user: user = Depends(require_roles(UserRole.EMPLOYEE)),
+) -> TicketListResponse:
+    """List the authenticated employee's tickets."""
+    return await ticket_service.get_my_tickets(current_user.id, page, size)
+
+
+@router.get("", response_model=TicketListResponse)
+async def get_all_tickets(
+    page: int = Query(1, ge=1),
+    size: int = Query(10, ge=1, le=100),
+    ticket_status: TicketStatus | None = Query(default=None, alias="status"),
+    creator_active: bool | None = Query(default=None),
+    ticket_service: TicketService = Depends(get_ticket_service),
+    _: user = Depends(require_roles(UserRole.ADMIN)),
+) -> TicketListResponse:
+    """List tickets for administrators, optionally filtered by status."""
+    return await ticket_service.get_all_tickets(
+        page, size, ticket_status, creator_active
+    )
+
+
+@router.get("/{ticket_id}", response_model=TicketResponse)
+async def get_ticket_by_id(
+    ticket_id: int,
+    ticket_service: TicketService = Depends(get_ticket_service),
+    current_user: user = Depends(
+        require_roles(UserRole.ADMIN, UserRole.EMPLOYEE)
+    ),
+) -> TicketResponse:
+    """Retrieve a ticket visible to its owner or an administrator."""
+    owner_id = (
+        current_user.id
+        if current_user.role == UserRole.EMPLOYEE
+        else None
+    )
+    return await ticket_service.get_ticket_by_id(ticket_id, owner_id)
+
+
+@router.patch("/{ticket_id}", response_model=TicketResponse)
+async def update_ticket(
+    ticket_id: int,
+    ticket_data: TicketUpdate,
+    ticket_service: TicketService = Depends(get_ticket_service),
+    current_user: user = Depends(require_roles(UserRole.ADMIN)),
+) -> TicketResponse:
+    """Update an administrator-editable ticket field."""
+    return await ticket_service.update_ticket(
+        ticket_id, ticket_data, current_user
+    )
+
+
+@router.patch("/{ticket_id}/status", response_model=TicketResponse)
+async def update_ticket_status(
+    ticket_id: int,
+    update_data: TicketUpdateStatus,
+    ticket_service: TicketService = Depends(get_ticket_service),
+    current_user: user = Depends(require_roles(UserRole.ADMIN)),
+) -> TicketResponse:
+    """Apply an allowed ticket status transition."""
+    return await ticket_service.update_ticket_status(
+        ticket_id, update_data.status, current_user
+    )

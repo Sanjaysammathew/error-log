@@ -1,0 +1,222 @@
+from sqlalchemy import func, select
+from sqlalchemy.exc import DataError, IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.exceptions.custom_exceptions import (
+    TicketConflictError,
+    TicketCreationError,
+    InvalidTicketDataError,
+)
+from app.models.error_ticket import ErrorTickets
+from app.models.enums import TicketStatus
+from app.models.ticket_remark import TicketRemark
+from app.models.ticket_history import TicketHistory
+from app.models.user import user
+from app.repositories.interfaces.ticket_interface import TicketInterface
+
+
+class TicketRepository(TicketInterface):
+    """Provide database access for ticket records.
+
+        The repository implements persistence operations used by services.
+    """
+    def __init__(self, db: AsyncSession) -> None:
+        """Initialize the ticket repository with its database session.
+
+            The session is used for the repository's persistence operations.
+        """
+        self.db = db
+
+    async def create_ticket(self, new_ticket: ErrorTickets) -> ErrorTickets:
+        """Create a support ticket and its initial workflow records.
+
+            The service prepares the ticket before the repository persists it.
+        """
+        self.db.add(new_ticket)
+        try:
+            await self.db.flush()
+        except IntegrityError as exc:
+            await self.db.rollback()
+            raise TicketCreationError from exc
+
+        return new_ticket
+
+    async def create_history(
+        self, history: TicketHistory
+    ) -> TicketHistory:
+        """Add one append-only history row to the transaction."""
+        self.db.add(history)
+        await self.db.flush()
+        return history
+
+    async def get_owned_tickets(
+        self, created_by_id: int, offset: int, limit: int
+    ) -> list[ErrorTickets]:
+        """Return one page of tickets created by a user."""
+        result = await self.db.execute(
+            select(ErrorTickets)
+            .options(
+                selectinload(ErrorTickets.created_by),
+                selectinload(ErrorTickets.assigned_admin),
+            )
+            .where(ErrorTickets.created_by_id == created_by_id)
+            .order_by(ErrorTickets.created_at.desc(), ErrorTickets.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list(result.scalars().all())
+
+    async def count_owned_tickets(self, created_by_id: int) -> int:
+        result = await self.db.execute(
+            select(func.count(ErrorTickets.id)).where(
+                ErrorTickets.created_by_id == created_by_id
+            )
+        )
+        return result.scalar_one()
+
+    async def get_all_tickets(
+        self,
+        offset: int,
+        limit: int,
+        status: TicketStatus | None = None,
+        creator_active: bool | None = None,
+    ) -> list[ErrorTickets]:
+        query = select(ErrorTickets).options(
+            selectinload(ErrorTickets.created_by),
+            selectinload(ErrorTickets.assigned_admin),
+        )
+        if creator_active is not None:
+            query = query.join(ErrorTickets.created_by).where(
+                user.is_active.is_(creator_active)
+            )
+        if status is not None:
+            query = query.where(ErrorTickets.status == status)
+        result = await self.db.execute(
+            query.order_by(ErrorTickets.created_at.desc(), ErrorTickets.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list(result.scalars().all())
+
+    async def count_all_tickets(
+        self,
+        status: TicketStatus | None = None,
+        creator_active: bool | None = None,
+    ) -> int:
+        query = select(func.count(ErrorTickets.id))
+        if creator_active is not None:
+            query = query.join(ErrorTickets.created_by).where(
+                user.is_active.is_(creator_active)
+            )
+        if status is not None:
+            query = query.where(ErrorTickets.status == status)
+        result = await self.db.execute(query)
+        return result.scalar_one()
+
+    async def get_ticket_by_id(self, ticket_id: int) -> ErrorTickets | None:
+        """Find a support ticket by its identifier.
+
+            The service checks whether the current user may view it.
+        """
+        result = await self.db.execute(
+            select(ErrorTickets)
+            .options(
+                selectinload(ErrorTickets.created_by),
+                selectinload(ErrorTickets.assigned_admin),
+            )
+            .where(ErrorTickets.id == ticket_id)
+        )
+        return result.scalar_one_or_none()
+
+    async def save_ticket(
+        self,
+        ticket: ErrorTickets,
+        history_rows: list[TicketHistory] | None = None,
+    ) -> ErrorTickets:
+        self.db.add(ticket)
+        if history_rows:
+            self.db.add_all(history_rows)
+        try:
+            await self.db.commit()
+        except IntegrityError as exc:
+            await self.db.rollback()
+            raise TicketConflictError from exc
+        except DataError as exc:
+            await self.db.rollback()
+            raise InvalidTicketDataError from exc
+        await self.db.refresh(ticket, ["created_by", "assigned_admin"])
+        return ticket
+
+    async def commit(self) -> None:
+        """Persist the pending database changes.
+
+            The operation finalizes the current transaction.
+        """
+        try:
+            await self.db.commit()
+        except IntegrityError as exc:
+            await self.db.rollback()
+            raise TicketConflictError from exc
+
+    async def rollback(self) -> None:
+        await self.db.rollback()
+
+    async def create_remark(self, remark: TicketRemark) -> TicketRemark:
+        """Add a remark to the current transaction."""
+        self.db.add(remark)
+        try:
+            await self.db.flush()
+        except IntegrityError as exc:
+            await self.db.rollback()
+            raise TicketConflictError from exc
+        return remark
+
+    async def get_remarks(
+        self, ticket_id: int, offset: int, limit: int
+    ) -> list[TicketRemark]:
+        """Return one page of remarks on a ticket."""
+        result = await self.db.execute(
+            select(TicketRemark)
+            .options(
+                selectinload(TicketRemark.ticket),
+                selectinload(TicketRemark.user),
+            )
+            .where(TicketRemark.ticket_id == ticket_id)
+            .order_by(TicketRemark.created_at.asc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list(result.scalars().all())
+
+    async def count_remarks(self, ticket_id: int) -> int:
+        result = await self.db.execute(
+            select(func.count(TicketRemark.id)).where(
+                TicketRemark.ticket_id == ticket_id
+            )
+        )
+        return result.scalar_one()
+
+    async def get_history(
+        self,
+        ticket_id: int | None,
+        offset: int,
+        limit: int,
+    ) -> list[TicketHistory]:
+        """Retrieve one ordered page of ticket history."""
+        query = select(TicketHistory)
+        if ticket_id is not None:
+            query = query.where(TicketHistory.ticket_id == ticket_id)
+        result = await self.db.execute(
+            query.order_by(TicketHistory.created_at.asc(), TicketHistory.id.asc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list(result.scalars().all())
+
+    async def count_history(self, ticket_id: int | None) -> int:
+        query = select(func.count(TicketHistory.id))
+        if ticket_id is not None:
+            query = query.where(TicketHistory.ticket_id == ticket_id)
+        result = await self.db.execute(query)
+        return result.scalar_one()
