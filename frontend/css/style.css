@@ -1330,6 +1330,12 @@ label.error {
   background: rgba(252, 251, 248, 0.55);
 }
 
+.landing-login-note-green {
+  border-color: #BCCBC0;
+  background: #DFE3DB;
+  color: #1F5C45;
+}
+
 .login-card {
   position: relative;
   border-radius: 1rem;
