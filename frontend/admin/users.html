@@ -20,7 +20,6 @@
           <p class="page-subtitle">Manage workspace access while preserving the audit trail.</p>
         </div>
         <div class="d-flex align-items-center gap-3">
-          <span class="workspace-status d-none d-sm-inline-flex"><span class="live-dot"></span>DIRECTORY ONLINE</span>
           <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#add-employee-modal">
             <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Add Employee
           </button>
@@ -35,12 +34,12 @@
       </section>
 
       <div class="toolbar">
-        <span class="toolbar-label"><i class="bi bi-shield-check me-2" aria-hidden="true"></i>Access registry</span>
+        <span class="toolbar-label"><i class="bi bi-shield-check me-2" aria-hidden="true"></i>Users</span>
         <span class="workspace-status">PAGE <span id="users-page-label">01</span></span>
       </div>
 
       <section class="app-card table-panel">
-        <div class="table-panel-header"><span class="table-panel-title">Workspace identities</span><span class="workspace-status"><span class="live-dot"></span>SYNCED</span></div>
+        <div class="table-panel-header"><span class="table-panel-title">Workspace identities</span></div>
         <div class="table-responsive">
           <table class="table align-middle mb-0">
             <thead>
@@ -61,7 +60,7 @@
           <i class="bi bi-people fs-1 app-muted" aria-hidden="true"></i>
           <p class="app-muted mb-0 mt-3">No users found.</p>
         </div>
-        <div id="user-pagination" class="mt-4"></div>
+        <div id="user-pagination" class="mt-4 table-pagination"></div>
       </section>
     </main>
 

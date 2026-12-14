@@ -3,7 +3,7 @@ import { RemarkAPI } from "../api/remark-api.js";
 import { TicketAPI } from "../api/ticket-api.js";
 import { requireRole } from "../auth.js";
 import { refreshUnreadCount, renderNavbar } from "../components/navbar.js";
-import { priorityBadge, roleBadge, statusBadge } from "../components/badges.js";
+import { formatStatusLabel, priorityBadge, roleBadge, statusBadge } from "../components/badges.js";
 import { renderPagination } from "../components/pagination.js";
 import { PAGE_SIZE } from "../config.js";
 import {
@@ -15,10 +15,11 @@ import {
   notify,
   setButtonLoading,
   confirmAction,
+  resetModalFormsOnClose,
 } from "../utils.js";
 
 const ticketId = Number(new URLSearchParams(window.location.search).get("id"));
-const state = { ticket: null, user: null, remarksPage: 1, historyPage: 1 };
+const state = { ticket: null, user: null, remarksPage: 1, remarksTotal: 0, historyPage: 1 };
 const editModal = new window.bootstrap.Modal(document.querySelector("#edit-ticket-modal"));
 const extendModal = new window.bootstrap.Modal(document.querySelector("#extend-due-date-modal"));
 const uploadModal = new window.bootstrap.Modal(document.querySelector("#upload-image-modal"));
@@ -149,9 +150,10 @@ async function changeStatus(status, label) {
   }
 }
 
-function renderRemarks(response) {
+function renderRemarks(response, scrollToLatest = false) {
   const list = document.querySelector("#remarks-list");
   const empty = document.querySelector("#remarks-empty");
+  state.remarksTotal = response.total;
   list.innerHTML = "";
   empty.classList.toggle("d-none", response.items.length > 0);
   response.items.forEach((item) => {
@@ -163,12 +165,21 @@ function renderRemarks(response) {
     article.innerHTML = `<div class="remark-heading"><span class="remark-avatar" aria-hidden="true">${escapeHtml(initials)}</span><div class="remark-author"><strong>${escapeHtml(name)}</strong>${roleBadge(item.user.role)}</div><time datetime="${escapeHtml(item.created_at)}">${escapeHtml(formatDate(item.created_at))}</time></div><p class="mb-0">${escapeHtml(item.remark)}</p>`;
     list.appendChild(article);
   });
+  if (scrollToLatest) {
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth";
+    list.lastElementChild?.scrollIntoView({ behavior, block: "center" });
+  }
   renderPagination("#remarks-pagination", response, (page) => { state.remarksPage = page; loadRemarks(); });
 }
 
-async function loadRemarks() {
+async function loadRemarks(scrollToLatest = false) {
   try {
-    renderRemarks(await RemarkAPI.getAll(ticketId, state.remarksPage, PAGE_SIZE));
+    renderRemarks(
+      await RemarkAPI.getAll(ticketId, state.remarksPage, PAGE_SIZE),
+      scrollToLatest,
+    );
   } catch (error) {
     if (isNotFound(error)) goBackWithError("Ticket not found.");
     else handleApiError(error);
@@ -176,7 +187,18 @@ async function loadRemarks() {
 }
 
 function historyLabel(value) {
-  return value ? String(value).replaceAll("_", " ") : "—";
+  if (!value) return "—";
+  const label = String(value).replaceAll("_", " ");
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+function historyValue(fieldName, action, value) {
+  if (value === null || value === undefined) return "—";
+  if (fieldName === "status") return formatStatusLabel(String(value));
+  if (fieldName === "image_path" || action === "image_uploaded") {
+    return "Image uploaded";
+  }
+  return String(value);
 }
 
 function renderHistory(response) {
@@ -186,7 +208,11 @@ function renderHistory(response) {
   empty.classList.toggle("d-none", response.items.length > 0);
   response.items.forEach((item) => {
     const entry = document.createElement("tr");
-    entry.innerHTML = `<td><div class="history-user"><strong>${escapeHtml(item.changed_by.username)}</strong>${roleBadge(item.changed_by.role)}</div></td><td>${escapeHtml(historyLabel(item.action))}: <strong>${escapeHtml(historyLabel(item.field_name))}</strong></td><td>${escapeHtml(item.previous_value ?? "—")}</td><td>${escapeHtml(item.new_value ?? "—")}</td><td><time datetime="${escapeHtml(item.created_at)}">${escapeHtml(formatDate(item.created_at))}</time></td>`;
+    const imageUpload = item.action === "image_uploaded" || item.field_name === "image_path";
+    const change = imageUpload
+      ? "Image uploaded"
+      : `${historyLabel(item.action)}: ${historyLabel(item.field_name)}`;
+    entry.innerHTML = `<td><div class="history-user"><strong>${escapeHtml(item.changed_by.username)}</strong>${roleBadge(item.changed_by.role)}</div></td><td>${escapeHtml(change)}</td><td>${escapeHtml(historyValue(item.field_name, item.action, item.previous_value))}</td><td>${escapeHtml(historyValue(item.field_name, item.action, item.new_value))}</td><td><time datetime="${escapeHtml(item.created_at)}">${escapeHtml(formatDate(item.created_at))}</time></td>`;
     list.appendChild(entry);
   });
   renderPagination("#history-pagination", response, (page) => { state.historyPage = page; loadHistory(); });
@@ -272,8 +298,8 @@ async function addRemark() {
     await RemarkAPI.add(ticketId, document.querySelector("#remark-text").value.trim());
     document.querySelector("#remark-form").reset();
     updateRemarkCount();
-    state.remarksPage = 1;
-    await loadRemarks();
+    state.remarksPage = Math.max(1, Math.ceil((state.remarksTotal + 1) / PAGE_SIZE));
+    await loadRemarks(true);
     notify.success(`Remark sent to ${state.ticket.created_by?.username || "employee"}`);
   } catch (error) {
     handleApiError(error);
@@ -319,6 +345,7 @@ async function init() {
   initValidation("#edit-ticket-form", { title: { required: true, minlength: 3, maxlength: 100 }, description: { maxlength: 255 } }, { title: { required: "Title is required.", minlength: "Enter at least 3 characters." } }, saveTicket);
   initValidation("#extend-due-date-form", { extra_days: { required: true, min: 1, max: 30 }, reason: { required: true, minlength: 5, maxlength: 2000 } }, { extra_days: { required: "Enter the number of days.", min: "Enter at least 1 day.", max: "Enter no more than 30 days." }, reason: { required: "Reason is required.", minlength: "Enter at least 5 characters." } }, extendDueDate);
   initValidation("#remark-form", { remark: { required: true, minlength: 1, maxlength: 2000 } }, { remark: { required: "Remark is required.", maxlength: "Remark cannot exceed 2000 characters." } }, addRemark);
+  ["#edit-ticket-modal", "#extend-due-date-modal", "#upload-image-modal"].forEach(resetModalFormsOnClose);
   document.querySelector("#remark-text").addEventListener("input", updateRemarkCount);
   updateRemarkCount();
   document.querySelector("#upload-image-form").addEventListener("submit", (event) => { event.preventDefault(); uploadImage(); });

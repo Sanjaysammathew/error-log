@@ -38,9 +38,11 @@ export async function requireRole(role) {
       return null;
     }
     return user;
-  } catch {
+  } catch (error) {
     clearSession();
-    window.location.href = "/index.html";
+    window.location.href = error?.response?.status === 401
+      ? "/index.html?session=expired"
+      : "/index.html";
     return null;
   }
 }

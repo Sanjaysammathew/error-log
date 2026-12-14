@@ -53,13 +53,18 @@ export function renderNavbar(container, user) {
   const element = typeof container === "string" ? document.querySelector(container) : container;
   if (!element) return;
 
+  const currentPath = window.location.pathname.replace(/\/+$/, "");
+  const ticketsActive = user?.role === "admin"
+    ? currentPath.endsWith("/admin/tickets.html") || currentPath.endsWith("/admin/ticket-details.html")
+    : currentPath.endsWith("/employee/tickets.html") || currentPath.endsWith("/employee/ticket-details.html");
+  const usersActive = user?.role === "admin" && currentPath.endsWith("/admin/users.html");
   const adminLinks = user?.role === "admin"
     ? `<div class="d-flex align-items-center gap-3 me-auto ms-lg-4">
-        <a class="nav-link p-0" href="/admin/tickets.html">Tickets</a>
-        <a class="nav-link p-0" href="/admin/users.html">Users</a>
+        <a class="nav-link p-0${ticketsActive ? " active" : ""}" href="/admin/tickets.html"${ticketsActive ? ' aria-current="page"' : ""}>Tickets</a>
+        <a class="nav-link p-0${usersActive ? " active" : ""}" href="/admin/users.html"${usersActive ? ' aria-current="page"' : ""}>Users</a>
       </div>`
     : `<div class="d-flex align-items-center gap-3 me-auto ms-lg-4">
-        <a class="nav-link p-0" href="/employee/tickets.html">My tickets</a>
+        <a class="nav-link p-0${ticketsActive ? " active" : ""}" href="/employee/tickets.html"${ticketsActive ? ' aria-current="page"' : ""}>My tickets</a>
       </div>`;
   const ticketsUrl = user?.role === "admin"
     ? "/admin/tickets.html"

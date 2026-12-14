@@ -86,6 +86,24 @@ export function initValidation(formSelector, rules, messages, onValid) {
   });
 }
 
+export function resetModalFormsOnClose(modalSelector) {
+  const modal = document.querySelector(modalSelector);
+  if (!modal) return;
+
+  modal.addEventListener("hidden.bs.modal", () => {
+    modal.querySelectorAll("form").forEach((form) => {
+      form.reset();
+      window.jQuery?.(form).data("validator")?.resetForm();
+      form.querySelectorAll(".is-invalid, .is-valid").forEach((field) => {
+        field.classList.remove("is-invalid", "is-valid");
+      });
+      form.querySelectorAll("label.error, .invalid-feedback").forEach((error) => {
+        error.remove();
+      });
+    });
+  });
+}
+
 export function formatDate(iso) {
   if (!iso) return "—";
 

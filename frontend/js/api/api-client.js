@@ -1,6 +1,5 @@
 import { API_BASE_URL } from "../config.js";
 import { clearSession, getToken } from "../auth.js";
-import { notify } from "../utils.js";
 
 const apiClient = window.axios.create({
   baseURL: API_BASE_URL,
@@ -22,8 +21,7 @@ apiClient.interceptors.response.use(
     const isLoginRequest = error.config?.url?.replace(/^\//, "") === "auth/login";
     if (error.response?.status === 401 && !isLoginRequest) {
       clearSession();
-      notify.warning("Session expired, please log in again");
-      window.location.href = "/index.html";
+      window.location.href = "/index.html?session=expired";
     }
     return Promise.reject(error);
   },

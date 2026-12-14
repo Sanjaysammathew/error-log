@@ -13,10 +13,11 @@ import {
   initValidation,
   notify,
   setButtonLoading,
+  resetModalFormsOnClose,
 } from "../utils.js";
 
 const ticketId = Number(new URLSearchParams(window.location.search).get("id"));
-const state = { ticket: null, remarksPage: 1, user: null };
+const state = { ticket: null, remarksPage: 1, remarksTotal: 0, user: null };
 const editModal = new window.bootstrap.Modal(document.querySelector("#edit-ticket-modal"));
 const uploadModal = new window.bootstrap.Modal(document.querySelector("#upload-image-modal"));
 
@@ -119,9 +120,10 @@ async function loadTicket() {
   }
 }
 
-function renderRemarks(response) {
+function renderRemarks(response, scrollToLatest = false) {
   const list = document.querySelector("#remarks-list");
   const empty = document.querySelector("#remarks-empty");
+  state.remarksTotal = response.total;
   list.innerHTML = "";
   empty.classList.toggle("d-none", response.items.length > 0);
 
@@ -134,6 +136,12 @@ function renderRemarks(response) {
     article.innerHTML = `<div class="remark-heading"><span class="remark-avatar" aria-hidden="true">${escapeHtml(initials)}</span><div class="remark-author"><strong>${escapeHtml(name)}</strong>${roleBadge(item.user.role)}</div><time datetime="${escapeHtml(item.created_at)}">${escapeHtml(formatDate(item.created_at))}</time></div><p class="mb-0">${escapeHtml(item.remark)}</p>`;
     list.appendChild(article);
   });
+  if (scrollToLatest) {
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth";
+    list.lastElementChild?.scrollIntoView({ behavior, block: "center" });
+  }
 
   renderPagination("#remarks-pagination", response, (page) => {
     state.remarksPage = page;
@@ -141,9 +149,12 @@ function renderRemarks(response) {
   });
 }
 
-async function loadRemarks() {
+async function loadRemarks(scrollToLatest = false) {
   try {
-    renderRemarks(await RemarkAPI.getAll(ticketId, state.remarksPage, PAGE_SIZE));
+    renderRemarks(
+      await RemarkAPI.getAll(ticketId, state.remarksPage, PAGE_SIZE),
+      scrollToLatest,
+    );
   } catch (error) {
     if (isNotFound(error)) goBackWithError("Ticket not found.");
     else handleApiError(error);
@@ -209,8 +220,8 @@ async function addRemark() {
     await RemarkAPI.add(ticketId, document.querySelector("#remark-text").value.trim());
     document.querySelector("#remark-form").reset();
     updateRemarkCount();
-    state.remarksPage = 1;
-    await loadRemarks();
+    state.remarksPage = Math.max(1, Math.ceil((state.remarksTotal + 1) / PAGE_SIZE));
+    await loadRemarks(true);
     notify.success("Remark sent to admin");
   } catch (error) {
     handleApiError(error);
@@ -260,6 +271,7 @@ async function init() {
     { remark: { required: "Remark is required.", maxlength: "Remark cannot exceed 2000 characters." } },
     addRemark,
   );
+  ["#edit-ticket-modal", "#upload-image-modal"].forEach(resetModalFormsOnClose);
   document.querySelector("#remark-text").addEventListener("input", updateRemarkCount);
   updateRemarkCount();
   document.querySelector("#upload-image-form").addEventListener("submit", (event) => {

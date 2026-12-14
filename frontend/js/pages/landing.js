@@ -77,6 +77,20 @@ function setupValidation() {
   );
 }
 
+function showSessionExpiredMessage() {
+  if (new URLSearchParams(window.location.search).get("session") !== "expired") {
+    return;
+  }
+  showPage();
+  document.querySelector("#session-expired-message")?.classList.remove("d-none");
+  window.history.replaceState(
+    null,
+    "",
+    `${window.location.pathname}${window.location.hash}`,
+  );
+}
+
 setupPasswordToggle();
 setupValidation();
+showSessionExpiredMessage();
 redirectAuthenticatedUser();

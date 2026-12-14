@@ -13,6 +13,7 @@ import {
   notify,
   setButtonLoading,
   setTableLoading,
+  resetModalFormsOnClose,
 } from "../utils.js";
 
 const state = { page: 1, editingUser: null };
@@ -162,6 +163,11 @@ async function init() {
   const currentUser = await requireRole("admin");
   if (!currentUser) return;
   renderNavbar("#navbar", currentUser);
+  resetModalFormsOnClose("#add-employee-modal");
+  resetModalFormsOnClose("#edit-user-modal");
+  document.querySelector("#edit-user-modal").addEventListener("hidden.bs.modal", () => {
+    state.editingUser = null;
+  });
 
   initValidation(
     "#add-employee-form",

@@ -13,6 +13,7 @@ import {
   notify,
   setButtonLoading,
   setTableLoading,
+  resetModalFormsOnClose,
 } from "../utils.js";
 
 const state = { page: 1, requestId: 0 };
@@ -99,7 +100,19 @@ async function createTicket() {
       description: document.querySelector("#ticket-description").value.trim() || null,
       priority: document.querySelector("#ticket-priority").value,
     });
-    if (image) await TicketAPI.uploadImage(ticket.id, image);
+    if (image) {
+      try {
+        await TicketAPI.uploadImage(ticket.id, image);
+      } catch (error) {
+        console.error("Ticket was created, but its image upload failed.", error);
+        notify.warning("Ticket was saved without the image.");
+        document.querySelector("#new-ticket-form").reset();
+        modal.hide();
+        state.page = 1;
+        await loadTickets();
+        return;
+      }
+    }
     notify.success("Ticket created successfully.");
     document.querySelector("#new-ticket-form").reset();
     modal.hide();
@@ -117,6 +130,7 @@ async function init() {
   if (!user) return;
 
   renderNavbar("#navbar", user);
+  resetModalFormsOnClose("#new-ticket-modal");
   initValidation(
     "#new-ticket-form",
     {
