@@ -6,6 +6,9 @@ export function unreadActivityLabel(ticket) {
   if (ticket.last_activity_type === "remark_added") {
     return `New remark from ${actor}`;
   }
+  if (ticket.last_activity_type === "image_deleted") {
+    return `Image removed by ${actor}`;
+  }
   if (ticket.last_activity_type === "ticket_created") {
     return `New ticket from ${actor}`;
   }

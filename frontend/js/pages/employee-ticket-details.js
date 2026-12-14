@@ -12,6 +12,7 @@ import {
   handleApiError,
   initValidation,
   notify,
+  confirmAction,
   setButtonLoading,
   resetModalFormsOnClose,
 } from "../utils.js";
@@ -56,9 +57,10 @@ function metadataItem(icon, label, value) {
 }
 
 function renderTicket(ticket) {
-  const canUpload = ["open", "in_progress"].includes(ticket.status) && !ticket.image_url;
+  const canManageImage = ["open", "in_progress"].includes(ticket.status);
+  const canUpload = canManageImage && !ticket.image_url;
   const image = ticket.image_url
-    ? `<a class="screenshot-link" href="${escapeHtml(getImageUrl(ticket.image_url))}" target="_blank" rel="noopener noreferrer" aria-label="View full-size screenshot"><img class="ticket-image" src="${escapeHtml(getImageUrl(ticket.image_url))}" alt="Screenshot for ${escapeHtml(ticket.ticket_number)}" /><span class="screenshot-hint">Click to view full size</span></a>`
+    ? `<div class="screenshot-with-actions"><a class="screenshot-link" href="${escapeHtml(getImageUrl(ticket.image_url))}" target="_blank" rel="noopener noreferrer" aria-label="View full-size screenshot"><img class="ticket-image" src="${escapeHtml(getImageUrl(ticket.image_url))}" alt="Screenshot for ${escapeHtml(ticket.ticket_number)}" /><span class="screenshot-hint">Click to view full size</span></a>${canManageImage ? '<button class="btn btn-sm btn-outline-danger" id="remove-image-button" type="button"><i class="bi bi-trash me-2" aria-hidden="true"></i>Remove image</button>' : ""}</div>`
     : `<div class="screenshot-placeholder"><i class="bi bi-image" aria-hidden="true"></i><span>No screenshot attached</span>${canUpload ? '<button class="btn btn-sm btn-outline-primary" id="upload-image-button-trigger" type="button"><i class="bi bi-upload me-2" aria-hidden="true"></i>Upload screenshot</button>' : ""}</div>`;
   const canEdit = ticket.status === "open";
   const container = document.querySelector("#ticket-details");
@@ -105,6 +107,7 @@ function renderTicket(ticket) {
   document.querySelector("#remark-form").classList.toggle("d-none", ticket.status === "closed");
   document.querySelector("#edit-ticket-button")?.addEventListener("click", openEditModal);
   document.querySelector("#upload-image-button-trigger")?.addEventListener("click", () => uploadModal.show());
+  document.querySelector("#remove-image-button")?.addEventListener("click", removeImage);
 }
 
 async function loadTicket() {
@@ -211,6 +214,25 @@ async function uploadImage() {
     handleApiError(error);
   } finally {
     setButtonLoading("#upload-image-button", false);
+  }
+}
+
+async function removeImage() {
+  const confirmed = await confirmAction({
+    title: "Remove screenshot?",
+    text: "This will permanently remove the attached image.",
+    confirmText: "Remove image",
+  });
+  if (!confirmed) return;
+  setButtonLoading("#remove-image-button", true);
+  try {
+    state.ticket = await TicketAPI.deleteImage(ticketId);
+    renderTicket(state.ticket);
+    notify.success("Image removed successfully.");
+  } catch (error) {
+    handleApiError(error);
+  } finally {
+    setButtonLoading("#remove-image-button", false);
   }
 }
 

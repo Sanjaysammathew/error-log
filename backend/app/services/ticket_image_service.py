@@ -64,3 +64,31 @@ class TicketImageService:
         except Exception:
             await delete_image(file_path)
             raise
+
+    async def delete_image(
+        self,
+        ticket_id: int,
+        current_user: user,
+    ) -> ErrorTickets:
+        """Remove an employee-owned ticket image after its DB change commits."""
+        ticket = await self.ticket_service.get_ticket_by_id(ticket_id, current_user.id, current_user)
+        ensure_status(ticket, IMAGE_UPLOAD_ALLOWED, "delete image")
+        if not ticket.image_path:
+            return ticket
+        old_path = ticket.image_path
+        ticket.image_path = None
+        ticket.last_activity_at = datetime.now(timezone.utc)
+        ticket.last_activity_by_id = current_user.id
+        ticket.last_activity_type = "image_deleted"
+        ticket.last_activity_by = current_user
+        ticket._has_unread = False
+        history = TicketHistory(
+            ticket_id=ticket.id,
+            action=TicketHistoryAction.IMAGE_DELETED,
+            field_name="image_path",
+            previous_value=old_path,
+            changed_by_id=current_user.id,
+        )
+        saved = await self.ticket_repository.save_ticket(ticket, [history])
+        await delete_image(old_path)
+        return saved

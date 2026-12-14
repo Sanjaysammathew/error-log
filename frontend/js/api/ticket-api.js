@@ -5,8 +5,10 @@ export const TicketAPI = {
     return BaseAPI.post("/tickets", data);
   },
 
-  getMine(page, size) {
-    return BaseAPI.get("/tickets/my", { page, size });
+  getMine(page, size, overdue = false, status = "") {
+    const params = { page, size, overdue };
+    if (status) params.status = status;
+    return BaseAPI.get("/tickets/my", params);
   },
 
   getAll(page, size, filters = {}) {
@@ -14,6 +16,9 @@ export const TicketAPI = {
     if (filters.status) params.status = filters.status;
     if (filters.creator_active !== undefined && filters.creator_active !== null && filters.creator_active !== "") {
       params.creator_active = filters.creator_active;
+    }
+    if (filters.overdue !== undefined && filters.overdue !== null && filters.overdue !== "") {
+      params.overdue = filters.overdue;
     }
     return BaseAPI.get("/tickets", params);
   },
@@ -50,5 +55,9 @@ export const TicketAPI = {
     const formData = new FormData();
     formData.append("file", file);
     return BaseAPI.postForm(`/tickets/${id}/image`, formData);
+  },
+
+  deleteImage(id) {
+    return BaseAPI.delete(`/tickets/${id}/image`);
   },
 };

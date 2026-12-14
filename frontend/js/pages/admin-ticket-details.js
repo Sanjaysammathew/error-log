@@ -22,7 +22,6 @@ const ticketId = Number(new URLSearchParams(window.location.search).get("id"));
 const state = { ticket: null, user: null, remarksPage: 1, remarksTotal: 0, historyPage: 1 };
 const editModal = new window.bootstrap.Modal(document.querySelector("#edit-ticket-modal"));
 const extendModal = new window.bootstrap.Modal(document.querySelector("#extend-due-date-modal"));
-const uploadModal = new window.bootstrap.Modal(document.querySelector("#upload-image-modal"));
 
 function isNotFound(error) {
   return error?.response?.status === 404;
@@ -61,7 +60,7 @@ function metadataItem(icon, label, value) {
 function renderDetails(ticket) {
   const image = ticket.image_url
     ? `<a class="screenshot-link" href="${escapeHtml(getImageUrl(ticket.image_url))}" target="_blank" rel="noopener noreferrer" aria-label="View full-size screenshot"><img class="ticket-image" src="${escapeHtml(getImageUrl(ticket.image_url))}" alt="Screenshot for ${escapeHtml(ticket.ticket_number)}" /><span class="screenshot-hint">Click to view full size</span></a>`
-    : `<div class="screenshot-placeholder"><i class="bi bi-image" aria-hidden="true"></i><span>No screenshot attached</span>${["open", "in_progress"].includes(ticket.status) ? '<button class="btn btn-sm btn-outline-primary" id="upload-image-button-trigger" type="button"><i class="bi bi-upload me-2" aria-hidden="true"></i>Upload screenshot</button>' : ""}</div>`;
+    : `<div class="screenshot-placeholder"><i class="bi bi-image" aria-hidden="true"></i><span>No screenshot attached</span></div>`;
   const canEdit = ["open", "in_progress"].includes(ticket.status);
   const canUpload = canEdit && !ticket.image_url;
   const createdBy = `${escapeHtml(ticket.created_by?.username || "Unknown user")}${ticket.creator_active ? "" : ' <span class="badge text-bg-secondary">Deactivated</span>'}`;
@@ -111,7 +110,6 @@ function renderDetails(ticket) {
   document.querySelector("#remark-form").classList.toggle("d-none", ticket.status === "closed");
   document.querySelector("#edit-ticket-button")?.addEventListener("click", openEditModal);
   document.querySelector("#extend-due-date-button-trigger")?.addEventListener("click", () => extendModal.show());
-  document.querySelector("#upload-image-button-trigger")?.addEventListener("click", () => uploadModal.show());
   renderStatusActions(ticket);
 }
 
@@ -267,31 +265,6 @@ async function extendDueDate() {
   }
 }
 
-function validateImage(file) {
-  if (!file || !["image/jpeg", "image/png"].includes(file.type) || file.size > 2 * 1024 * 1024) {
-    notify.error("Please choose a JPG or PNG image up to 2 MB.");
-    return false;
-  }
-  return true;
-}
-
-async function uploadImage() {
-  const file = document.querySelector("#detail-image").files[0];
-  if (!validateImage(file)) return;
-  setButtonLoading("#upload-image-button", true);
-  try {
-    state.ticket = await TicketAPI.uploadImage(ticketId, file);
-    document.querySelector("#upload-image-form").reset();
-    uploadModal.hide();
-    notify.success("Image uploaded successfully.");
-    await reloadAll();
-  } catch (error) {
-    handleApiError(error);
-  } finally {
-    setButtonLoading("#upload-image-button", false);
-  }
-}
-
 async function addRemark() {
   setButtonLoading("#add-remark-button", true);
   try {
@@ -345,10 +318,9 @@ async function init() {
   initValidation("#edit-ticket-form", { title: { required: true, minlength: 3, maxlength: 100 }, description: { maxlength: 255 } }, { title: { required: "Title is required.", minlength: "Enter at least 3 characters." } }, saveTicket);
   initValidation("#extend-due-date-form", { extra_days: { required: true, min: 1, max: 30 }, reason: { required: true, minlength: 5, maxlength: 2000 } }, { extra_days: { required: "Enter the number of days.", min: "Enter at least 1 day.", max: "Enter no more than 30 days." }, reason: { required: "Reason is required.", minlength: "Enter at least 5 characters." } }, extendDueDate);
   initValidation("#remark-form", { remark: { required: true, minlength: 1, maxlength: 2000 } }, { remark: { required: "Remark is required.", maxlength: "Remark cannot exceed 2000 characters." } }, addRemark);
-  ["#edit-ticket-modal", "#extend-due-date-modal", "#upload-image-modal"].forEach(resetModalFormsOnClose);
+  ["#edit-ticket-modal", "#extend-due-date-modal"].forEach(resetModalFormsOnClose);
   document.querySelector("#remark-text").addEventListener("input", updateRemarkCount);
   updateRemarkCount();
-  document.querySelector("#upload-image-form").addEventListener("submit", (event) => { event.preventDefault(); uploadImage(); });
   await reloadAll();
   if (state.ticket) await markTicketSeen();
 }

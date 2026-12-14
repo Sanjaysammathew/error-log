@@ -51,13 +51,13 @@ class TicketInterface(ABC):
 
     @abstractmethod
     async def get_owned_tickets(
-        self, created_by_id: int, offset: int, limit: int
+        self, created_by_id: int, offset: int, limit: int, overdue: bool = False, status: TicketStatus | None = None
     ) -> list[ErrorTickets]:
         """Return one page of tickets created by a user."""
         raise NotImplementedError
 
     @abstractmethod
-    async def count_owned_tickets(self, created_by_id: int) -> int:
+    async def count_owned_tickets(self, created_by_id: int, overdue: bool = False, status: TicketStatus | None = None) -> int:
         raise NotImplementedError
 
     @abstractmethod
@@ -79,6 +79,7 @@ class TicketInterface(ABC):
         limit: int,
         status: TicketStatus | None = None,
         creator_active: bool | None = None,
+        overdue: bool = False,
     ) -> list[ErrorTickets]:
         raise NotImplementedError
 
@@ -87,6 +88,7 @@ class TicketInterface(ABC):
         self,
         status: TicketStatus | None = None,
         creator_active: bool | None = None,
+        overdue: bool = False,
     ) -> int:
         raise NotImplementedError
 

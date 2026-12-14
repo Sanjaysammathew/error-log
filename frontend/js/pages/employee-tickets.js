@@ -64,7 +64,9 @@ async function loadTickets(showLoading = true) {
   const requestId = ++state.requestId;
   if (showLoading) setTableLoading(list, 7, true);
   try {
-    const response = await TicketAPI.getMine(state.page, PAGE_SIZE);
+    const status = document.querySelector("#status-filter").value;
+    const overdue = document.querySelector("#overdue-filter").value === "true";
+    const response = await TicketAPI.getMine(state.page, PAGE_SIZE, overdue, status);
     if (requestId !== state.requestId) return;
     renderTickets(response);
   } catch (error) {
@@ -130,6 +132,12 @@ async function init() {
   if (!user) return;
 
   renderNavbar("#navbar", user);
+  ["#status-filter", "#overdue-filter"].forEach((selector) => {
+    document.querySelector(selector).addEventListener("change", () => {
+      state.page = 1;
+      loadTickets();
+    });
+  });
   resetModalFormsOnClose("#new-ticket-modal");
   initValidation(
     "#new-ticket-form",

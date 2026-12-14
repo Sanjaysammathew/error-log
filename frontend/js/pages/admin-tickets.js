@@ -61,9 +61,11 @@ async function loadTickets(showLoading = true) {
   try {
     const status = document.querySelector("#status-filter").value;
     const creatorValue = document.querySelector("#creator-filter").value;
+    const overdue = document.querySelector("#overdue-filter").value === "true";
     const response = await TicketAPI.getAll(state.page, PAGE_SIZE, {
       status,
       creator_active: creatorValue === "" ? "" : creatorValue === "true",
+      overdue,
     });
     if (requestId !== state.requestId) return;
     renderTickets(response);
@@ -82,7 +84,7 @@ async function init() {
   const user = await requireRole("admin");
   if (!user) return;
   renderNavbar("#navbar", user);
-  ["#status-filter", "#creator-filter"].forEach((selector) => {
+  ["#status-filter", "#creator-filter", "#overdue-filter"].forEach((selector) => {
     document.querySelector(selector).addEventListener("change", () => {
       state.page = 1;
       loadTickets();

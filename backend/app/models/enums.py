@@ -32,3 +32,4 @@ class TicketHistoryAction(str, Enum):
     FIELD_UPDATED = "field_updated"
     REMARK_ADDED = "remark_added"
     IMAGE_UPLOADED = "image_uploaded"
+    IMAGE_DELETED = "image_deleted"

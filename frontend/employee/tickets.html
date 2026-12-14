@@ -33,9 +33,15 @@
         <div class="kpi-card"><div class="kpi-label">Visible now</div><div class="kpi-value" id="employee-page">—</div><span class="kpi-meta">this page</span></div>
       </section>
 
-      <div class="toolbar">
-        <span class="toolbar-label"><i class="bi bi-list-task me-2" aria-hidden="true"></i>Tickets</span>
-      </div>
+      <section class="toolbar app-card" aria-label="Ticket filters">
+        <span class="toolbar-label">FILTERS</span>
+        <div class="employee-filter-controls">
+          <label class="visually-hidden" for="status-filter">Status</label>
+          <select class="form-select form-select-sm" id="status-filter"><option value="">All statuses</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>
+          <label class="visually-hidden" for="overdue-filter">Due date</label>
+          <select class="form-select form-select-sm" id="overdue-filter"><option value="">All due dates</option><option value="true">Overdue</option></select>
+        </div>
+      </section>
 
       <section class="app-card table-panel" aria-labelledby="tickets-heading">
         <div class="table-panel-header"><span class="table-panel-title">Recent activity</span><span class="workspace-status">PAGE <span id="employee-page-label">01</span></span></div>

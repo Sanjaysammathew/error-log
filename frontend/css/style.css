@@ -299,6 +299,16 @@ h6 {
   text-transform: uppercase;
 }
 
+.employee-filter-controls {
+  display: flex;
+  gap: 0.55rem;
+  margin-left: auto;
+}
+
+.employee-filter-controls .form-select {
+  min-width: 10rem;
+}
+
 .table-panel {
   overflow: hidden;
   padding: 0;
@@ -1094,6 +1104,13 @@ label.error {
   max-width: 100%;
 }
 
+.screenshot-with-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+
 .screenshot-hint {
   position: absolute;
   right: 0.6rem;
@@ -1462,6 +1479,16 @@ footer .small {
 }
 
 @media (max-width: 575.98px) {
+  .employee-filter-controls {
+    width: 100%;
+    flex-direction: column;
+    margin-left: 0;
+  }
+
+  .employee-filter-controls .form-select {
+    width: 100%;
+  }
+
   .page-header {
     margin-bottom: 1.25rem;
   }

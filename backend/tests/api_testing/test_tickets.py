@@ -36,6 +36,30 @@ def test_employee_ticket_list_is_paginated(client, employee_headers):
     assert len(body["items"]) == 1
 
 
+def test_overdue_filter_is_applied_to_employee_list(client, employee_headers):
+    create_ticket(client, employee_headers)
+
+    response = client.get(
+        "/tickets/my?page=1&size=10&overdue=true",
+        headers=employee_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["items"] == []
+    assert response.json()["total"] == 0
+
+
+def test_admin_cannot_delete_ticket_image(client, admin_headers, employee_headers):
+    ticket = create_ticket(client, employee_headers)
+
+    response = client.delete(
+        f"/tickets/{ticket['id']}/image",
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 403
+
+
 def test_unread_activity_is_role_scoped_and_seen_does_not_change_updated_at(
     client, employee_headers, admin_headers
 ):

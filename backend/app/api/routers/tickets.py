@@ -32,11 +32,13 @@ async def create_ticket(
 async def get_my_tickets(
     page: int = Query(1, ge=1),
     size: int = Query(10, ge=1, le=100),
+    overdue: bool = Query(False),
+    ticket_status: TicketStatus | None = Query(default=None, alias="status"),
     ticket_service: TicketService = Depends(get_ticket_service),
     current_user: user = Depends(require_roles(UserRole.EMPLOYEE)),
 ) -> TicketListResponse:
     """List the authenticated employee's tickets."""
-    return await ticket_service.get_my_tickets(current_user.id, page, size)
+    return await ticket_service.get_my_tickets(current_user.id, page, size, overdue, ticket_status)
 
 
 @router.get("/unread-count", response_model=TicketUnreadCountResponse)
@@ -57,6 +59,7 @@ async def get_all_tickets(
     size: int = Query(10, ge=1, le=100),
     ticket_status: TicketStatus | None = Query(default=None, alias="status"),
     creator_active: bool | None = Query(default=None),
+    overdue: bool = Query(False),
     ticket_service: TicketService = Depends(get_ticket_service),
     current_user: user = Depends(require_roles(UserRole.ADMIN)),
 ) -> TicketListResponse:
@@ -67,6 +70,7 @@ async def get_all_tickets(
         current_user,
         status=ticket_status,
         creator_active=creator_active,
+        overdue=overdue,
     )
 
 
