@@ -20,6 +20,7 @@ import {
 
 const ticketId = Number(new URLSearchParams(window.location.search).get("id"));
 const state = { ticket: null, user: null, remarksPage: 1, remarksTotal: 0, historyPage: 1 };
+const MAX_TOTAL_EXTENSION_DAYS = 30;
 const editModal = new window.bootstrap.Modal(document.querySelector("#edit-ticket-modal"));
 const extendModal = new window.bootstrap.Modal(document.querySelector("#extend-due-date-modal"));
 
@@ -109,8 +110,33 @@ function renderDetails(ticket) {
 
   document.querySelector("#remark-form").classList.toggle("d-none", ticket.status === "closed");
   document.querySelector("#edit-ticket-button")?.addEventListener("click", openEditModal);
-  document.querySelector("#extend-due-date-button-trigger")?.addEventListener("click", () => extendModal.show());
+  document.querySelector("#extend-due-date-button-trigger")?.addEventListener("click", () => {
+    updateExtensionDaysLimit();
+    extendModal.show();
+  });
   renderStatusActions(ticket);
+  updateExtensionDaysLimit();
+}
+
+function updateExtensionDaysLimit() {
+  const remaining = Math.max(
+    0,
+    MAX_TOTAL_EXTENSION_DAYS - (state.ticket?.extended_days || 0),
+  );
+  const input = document.querySelector("#extra-days");
+  const button = document.querySelector("#extend-due-date-button");
+  const remainingLabel = document.querySelector("#extension-days-remaining");
+  input.max = String(remaining);
+  remainingLabel.textContent = `${remaining} extension day${remaining === 1 ? "" : "s"} remaining (30 days maximum per ticket).`;
+  button.disabled = remaining === 0;
+
+  const validator = window.jQuery("#extend-due-date-form").data("validator");
+  if (validator) {
+    validator.settings.rules.extra_days.max = remaining;
+    validator.settings.messages.extra_days.max = remaining === 0
+      ? "No extension days remain for this ticket."
+      : `You can add up to ${remaining} more days.`;
+  }
 }
 
 function renderStatusActions(ticket) {
@@ -259,9 +285,20 @@ async function extendDueDate() {
     notify.success("Due date extended successfully.");
     await reloadAll();
   } catch (error) {
-    handleApiError(error);
+    if (
+      error?.response?.status === 409
+      && error.response.data?.detail
+        === "A ticket can be extended by no more than 30 days in total"
+    ) {
+      window.jQuery("#extend-due-date-form")
+        .validate()
+        .showErrors({ extra_days: error.response.data.detail });
+    } else {
+      handleApiError(error);
+    }
   } finally {
     setButtonLoading("#extend-due-date-button", false);
+    updateExtensionDaysLimit();
   }
 }
 
@@ -315,9 +352,70 @@ async function init() {
     return;
   }
 
-  initValidation("#edit-ticket-form", { title: { required: true, minlength: 3, maxlength: 100 }, description: { maxlength: 255 } }, { title: { required: "Title is required.", minlength: "Enter at least 3 characters." } }, saveTicket);
-  initValidation("#extend-due-date-form", { extra_days: { required: true, min: 1, max: 30 }, reason: { required: true, minlength: 5, maxlength: 2000 } }, { extra_days: { required: "Enter the number of days.", min: "Enter at least 1 day.", max: "Enter no more than 30 days." }, reason: { required: "Reason is required.", minlength: "Enter at least 5 characters." } }, extendDueDate);
-  initValidation("#remark-form", { remark: { required: true, minlength: 1, maxlength: 2000 } }, { remark: { required: "Remark is required.", maxlength: "Remark cannot exceed 2000 characters." } }, addRemark);
+  initValidation(
+    "#edit-ticket-form",
+    {
+      title: { required: true, minlength: 3, maxlength: 100, containsLetter: true },
+      description: { maxlength: 255, containsAlphanumeric: true },
+    },
+    {
+      title: {
+        required: "Title is required.",
+        minlength: "Enter at least 3 characters.",
+        maxlength: "Title cannot exceed 100 characters.",
+        containsLetter: "Title must contain at least one letter.",
+      },
+      description: {
+        maxlength: "Description cannot exceed 255 characters.",
+        containsAlphanumeric: "Description must contain at least one letter or number.",
+      },
+    },
+    saveTicket,
+  );
+  initValidation(
+    "#extend-due-date-form",
+    {
+      extra_days: { required: true, digits: true, min: 1, max: 30 },
+      reason: {
+        required: true,
+        minlength: 5,
+        maxlength: 2000,
+      },
+    },
+    {
+      extra_days: {
+        required: "Enter the number of whole days.",
+        digits: "Enter a whole number of days.",
+        min: "Enter at least 1 day.",
+        max: "You can add up to 30 days.",
+      },
+      reason: {
+        required: "A reason is required.",
+        minlength: "Enter at least 5 characters.",
+        maxlength: "Reason cannot exceed 2000 characters.",
+      },
+    },
+    extendDueDate,
+  );
+  initValidation(
+    "#remark-form",
+    {
+      remark: {
+        required: true,
+        minlength: 1,
+        maxlength: 2000,
+        containsAlphanumeric: true,
+      },
+    },
+    {
+      remark: {
+        required: "Remark is required.",
+        maxlength: "Remark cannot exceed 2000 characters.",
+        containsAlphanumeric: "Remark must contain at least one letter or number.",
+      },
+    },
+    addRemark,
+  );
   ["#edit-ticket-modal", "#extend-due-date-modal"].forEach(resetModalFormsOnClose);
   document.querySelector("#remark-text").addEventListener("input", updateRemarkCount);
   updateRemarkCount();

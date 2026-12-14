@@ -77,6 +77,14 @@ class UserService:
         target = await self.get_user(user_id)
         self._ensure_employee_account(target)
         changes = user_data.model_dump(exclude_unset=True)
+        if "username" in changes or "email" in changes:
+            duplicate = await self.user_repository.get_by_username_or_email(
+                changes.get("username", target.username),
+                changes.get("email", target.email),
+                exclude_id=target.id,
+            )
+            if duplicate is not None:
+                raise UserAlreadyExistsError
         if "password" in changes:
             changes["hashed_password"] = hash_password(changes.pop("password"))
         return await self.user_repository.update(user_id, changes)

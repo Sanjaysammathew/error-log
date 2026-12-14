@@ -30,17 +30,20 @@ class UserRepository(UserInterface):
         )
         return result.scalar_one_or_none()
 
-    async def get_by_username_or_email(self, username: str, email: str) -> user | None:
+    async def get_by_username_or_email(
+        self, username: str, email: str, exclude_id: int | None = None
+    ) -> user | None:
         """Find an account matching the supplied username or email.
 
             This supports duplicate-account checks during registration.
         """
-        result = await self.db.execute(
-            select(user).where(
-                (func.lower(user.username) == username.lower())
-                | (func.lower(user.email) == email.lower())
-            )
+        query = select(user).where(
+            (func.lower(user.username) == username.lower())
+            | (func.lower(user.email) == email.lower())
         )
+        if exclude_id is not None:
+            query = query.where(user.id != exclude_id)
+        result = await self.db.execute(query)
         return result.scalars().first()
 
     async def get_by_role(self, role: UserRole) -> user | None:

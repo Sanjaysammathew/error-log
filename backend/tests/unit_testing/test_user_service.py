@@ -157,7 +157,7 @@ async def test_admin_account_cannot_be_updated_or_activated_or_deactivated(
     user_repository.get_by_id.return_value = admin
 
     operations = (
-        user_service.update_user(1, UserUpdate(username="new-admin")),
+        user_service.update_user(1, UserUpdate(username="new_admin")),
         user_service.activate_user(1),
         user_service.deactivate_user(1),
     )

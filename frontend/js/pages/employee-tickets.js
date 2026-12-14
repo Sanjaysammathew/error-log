@@ -142,12 +142,25 @@ async function init() {
   initValidation(
     "#new-ticket-form",
     {
-      title: { required: true, minlength: 3, maxlength: 100 },
-      description: { maxlength: 255 },
+      title: {
+        required: true,
+        minlength: 3,
+        maxlength: 100,
+        containsLetter: true,
+      },
+      description: { maxlength: 255, containsAlphanumeric: true },
     },
     {
-      title: { required: "Title is required.", minlength: "Enter at least 3 characters." },
-      description: { maxlength: "Description cannot exceed 255 characters." },
+      title: {
+        required: "Title is required.",
+        minlength: "Enter at least 3 characters.",
+        maxlength: "Title cannot exceed 100 characters.",
+        containsLetter: "Title must contain at least one letter.",
+      },
+      description: {
+        maxlength: "Description cannot exceed 255 characters.",
+        containsAlphanumeric: "Description must contain at least one letter or number.",
+      },
     },
     createTicket,
   );

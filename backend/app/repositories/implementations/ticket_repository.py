@@ -204,6 +204,21 @@ class TicketRepository(TicketInterface):
         )
         return result.scalar_one_or_none()
 
+    async def get_ticket_by_id_for_update(
+        self, ticket_id: int
+    ) -> ErrorTickets | None:
+        result = await self.db.execute(
+            select(ErrorTickets)
+            .options(
+                selectinload(ErrorTickets.created_by),
+                selectinload(ErrorTickets.assigned_admin),
+                selectinload(ErrorTickets.last_activity_by),
+            )
+            .where(ErrorTickets.id == ticket_id)
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()
+
     async def save_ticket(
         self,
         ticket: ErrorTickets,

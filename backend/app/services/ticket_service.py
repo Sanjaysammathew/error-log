@@ -43,6 +43,7 @@ SLA_DAYS = {TicketPriority.HIGH: 1, TicketPriority.MEDIUM: 3, TicketPriority.LOW
 ACTIVITY_TICKET_CREATED = "ticket_created"
 ACTIVITY_TICKET_EDITED = "ticket_edited"
 ACTIVITY_DUE_DATE_EXTENDED = "due_date_extended"
+ACTIVITY_STATUS_CHANGED = "status_changed"
 
 
 def _set_ticket_activity(
@@ -82,6 +83,12 @@ def _calculate_due_date(
     priority: TicketPriority, start: datetime, extended_days: int = 0
 ) -> datetime:
     return start + timedelta(days=SLA_DAYS[priority] + extended_days)
+
+
+def _as_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
 
 
 def build_history_rows(
@@ -304,14 +311,18 @@ class TicketService:
         changes = ticket_data.model_dump(exclude_unset=True)
         if not changes:
             return ticket
+        now = datetime.now(timezone.utc)
         if "priority" in changes and changes["priority"] != ticket.priority:
-            changes["due_date"] = _calculate_due_date(
+            recalculated_due_date = _calculate_due_date(
                 changes["priority"], ticket.created_at, ticket.extended_days
             )
+            due_date_candidates = [now, _as_utc(recalculated_due_date)]
+            if ticket.extended_days > 0 and ticket.due_date is not None:
+                due_date_candidates.append(_as_utc(ticket.due_date))
+            changes["due_date"] = max(due_date_candidates)
         old_values = {field: getattr(ticket, field) for field in changes}
         for field, value in changes.items():
             setattr(ticket, field, value)
-        now = datetime.now(timezone.utc)
         ticket.updated_at = now
         _set_ticket_activity(ticket, changed_by, ACTIVITY_TICKET_EDITED, now)
         history_rows = build_history_rows(
@@ -359,11 +370,29 @@ class TicketService:
         now = datetime.now(timezone.utc)
         ticket.status = new_status
         ticket.updated_at = now
+        due_date_changed = False
+        old_due_date = ticket.due_date
+        if (
+            old_status == TicketStatus.RESOLVED
+            and new_status == TicketStatus.IN_PROGRESS
+            and ticket.due_date is not None
+            and _as_utc(ticket.due_date) < now
+        ):
+            ticket.due_date = _calculate_due_date(ticket.priority, now)
+            due_date_changed = True
+        _set_ticket_activity(
+            ticket, changed_by, ACTIVITY_STATUS_CHANGED, now
+        )
+        old_values = {"status": old_status}
+        new_values = {"status": new_status}
+        if due_date_changed:
+            old_values["due_date"] = old_due_date
+            new_values["due_date"] = ticket.due_date
         history_rows = build_history_rows(
             ticket.id,
             changed_by.id,
-            {"status": old_status},
-            {"status": new_status},
+            old_values,
+            new_values,
         )
         updated_ticket = await self.ticket_repository.save_ticket(
             ticket, history_rows
@@ -393,17 +422,26 @@ class TicketService:
     async def extend_due_date(
         self, ticket_id: int, data: ExtendDueDate, current_user: user
     ) -> ErrorTickets:
-        ticket = await self.ticket_repository.get_ticket_by_id(ticket_id)
+        ticket = await self.ticket_repository.get_ticket_by_id_for_update(
+            ticket_id
+        )
         if ticket is None:
             raise TicketNotFoundError
         ensure_status(ticket, DUE_DATE_EXTENDABLE, "extend due date")
+        if ticket.extended_days + data.extra_days > 30:
+            await self.ticket_repository.rollback()
+            raise TicketConflictError(
+                "A ticket can be extended by no more than 30 days in total"
+            )
+
+        activity_at = datetime.now(timezone.utc)
         old_due_date = ticket.due_date
         ticket.extended_days += data.extra_days
-        new_due_date = _calculate_due_date(
-            ticket.priority, ticket.created_at, ticket.extended_days
-        )
+        extension_base = activity_at
+        if old_due_date is not None:
+            extension_base = max(extension_base, _as_utc(old_due_date))
+        new_due_date = extension_base + timedelta(days=data.extra_days)
         ticket.due_date = new_due_date
-        activity_at = datetime.now(timezone.utc)
         _set_ticket_activity(
             ticket, current_user, ACTIVITY_DUE_DATE_EXTENDED, activity_at
         )

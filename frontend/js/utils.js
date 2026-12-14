@@ -58,6 +58,32 @@ export function handleApiError(error) {
 }
 
 if (window.jQuery?.validator) {
+  const validator = window.jQuery.validator;
+  validator.addMethod(
+    "usernameFormat",
+    function (value, element) {
+      if (this.optional(element)) return true;
+      const username = value.trim();
+      return Array.from(username).length >= 3
+        && Array.from(username).length <= 50
+        && /^[\p{L}][\p{L}\p{N}._ ]*$/u.test(username);
+    },
+    "Use 3–50 characters: start with a letter, then use letters, numbers, periods, underscores, or spaces.",
+  );
+  validator.addMethod(
+    "containsLetter",
+    function (value, element) {
+      return this.optional(element) || /\p{L}/u.test(value);
+    },
+    "Enter at least one letter.",
+  );
+  validator.addMethod(
+    "containsAlphanumeric",
+    function (value, element) {
+      return this.optional(element) || /[\p{L}\p{N}]/u.test(value);
+    },
+    "Enter at least one letter or number.",
+  );
   window.jQuery.validator.setDefaults({
     errorElement: "div",
     errorClass: "invalid-feedback",

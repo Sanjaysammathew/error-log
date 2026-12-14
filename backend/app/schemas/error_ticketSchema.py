@@ -1,9 +1,17 @@
 from datetime import datetime, timezone
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 
 from app.models.enums import TicketPriority, TicketStatus, UserRole
 from app.schemas.userSchema import UserResponse
+from app.schemas.validators import validate_text_has_alphanumeric, validate_title
 
 
 class TicketActivityUser(BaseModel):
@@ -27,6 +35,19 @@ class TicketBase(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
+    @field_validator("title")
+    @classmethod
+    def title_must_contain_a_letter(cls, value: str) -> str:
+        validate_title(value)
+        return value
+
+    @field_validator("description")
+    @classmethod
+    def description_must_contain_a_letter_or_number(
+        cls, value: str | None
+    ) -> str | None:
+        return validate_text_has_alphanumeric(value, "Description")
+
 
 class TicketCreate(TicketBase):
     """Validate the information supplied when opening a ticket."""
@@ -35,8 +56,22 @@ class TicketUpdate(BaseModel):
     """Validate editable ticket fields."""
 
     title: str | None = Field(default=None, min_length=3, max_length=100)
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=255)
     priority: TicketPriority | None = None
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    @field_validator("title")
+    @classmethod
+    def title_must_contain_a_letter(cls, value: str | None) -> str | None:
+        return validate_title(value)
+
+    @field_validator("description")
+    @classmethod
+    def description_must_contain_a_letter_or_number(
+        cls, value: str | None
+    ) -> str | None:
+        return validate_text_has_alphanumeric(value, "Description")
 
     @model_validator(mode="after")
     def reject_null_non_nullable_fields(self) -> "TicketUpdate":
@@ -50,6 +85,18 @@ class EmployeeTicketUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     title: str | None = Field(default=None, min_length=3, max_length=100)
     description: str | None = Field(default=None, max_length=255)
+
+    @field_validator("title")
+    @classmethod
+    def title_must_contain_a_letter(cls, value: str | None) -> str | None:
+        return validate_title(value)
+
+    @field_validator("description")
+    @classmethod
+    def description_must_contain_a_letter_or_number(
+        cls, value: str | None
+    ) -> str | None:
+        return validate_text_has_alphanumeric(value, "Description")
 
     @model_validator(mode="after")
     def reject_null_title(self) -> "EmployeeTicketUpdate":
@@ -66,7 +113,7 @@ class TicketUpdateStatus(BaseModel):
 
 class ExtendDueDate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
-    extra_days: int = Field(..., ge=1, le=30)
+    extra_days: int = Field(..., strict=True, ge=1, le=30)
     reason: str = Field(..., min_length=5, max_length=2000)
 
 
@@ -85,6 +132,7 @@ class TicketResponse(TicketBase):
     image_url: str | None = None
     creator_active: bool = True
     due_date: datetime | None = None
+    extended_days: int = 0
     last_edited_by_employee: bool = False
     last_activity_at: datetime
     last_activity_by_id: int | None = None

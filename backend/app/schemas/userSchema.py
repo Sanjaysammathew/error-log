@@ -10,13 +10,14 @@ from pydantic import (
 )
 
 from app.models.enums import UserRole
+from app.schemas.validators import validate_username
 
 
 class UserBase(BaseModel):
     """Base model for user data."""
 
     username: str = Field(..., min_length=3, max_length=50)
-    email: EmailStr
+    email: EmailStr = Field(..., max_length=100)
     department: str | None = Field(default=None, max_length=100)
 
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -25,6 +26,11 @@ class UserBase(BaseModel):
     @classmethod
     def lowercase_email(cls, value: str) -> str:
         return value.lower() if isinstance(value, str) else value
+
+    @field_validator("username")
+    @classmethod
+    def validate_username_format(cls, value: str) -> str:
+        return validate_username(value)
 
 
 class UserCreate(UserBase):
@@ -41,7 +47,7 @@ class UserUpdate(BaseModel):
         The schema contains the account fields that administrators may update.
     """
     username: str | None = Field(default=None, min_length=3, max_length=50)
-    email: EmailStr | None = None
+    email: EmailStr | None = Field(default=None, max_length=100)
     department: str | None = Field(default=None, max_length=100)
     password: str | None = Field(default=None, min_length=8, max_length=128)
 
@@ -51,6 +57,11 @@ class UserUpdate(BaseModel):
     @classmethod
     def lowercase_email(cls, value: str | None) -> str | None:
         return value.lower() if isinstance(value, str) else value
+
+    @field_validator("username")
+    @classmethod
+    def validate_username_format(cls, value: str | None) -> str | None:
+        return validate_username(value) if value is not None else value
 
     @model_validator(mode="after")
     def reject_null_non_nullable_fields(self) -> "UserUpdate":

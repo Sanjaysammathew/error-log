@@ -1,3 +1,6 @@
+import pytest
+
+
 # 1. Create user
 def test_create_user(client, admin_headers):
     response = client.post(
@@ -166,3 +169,80 @@ def test_current_user_profile(client):
     assert response.status_code == 200
     assert response.json()["username"] == "admin"
     assert response.json()["email"] == "admin@example.com"
+
+
+@pytest.mark.parametrize(
+    ("username", "email"),
+    [
+        ("ADMIN", "new-username@example.com"),
+        ("new_email_user", "ADMIN@EXAMPLE.COM"),
+    ],
+)
+def test_create_rejects_case_insensitive_duplicate_username_or_email(
+    client, admin_headers, username, email
+):
+    response = client.post(
+        "/users",
+        json={
+            "username": username,
+            "email": email,
+            "password": "Test@123",
+        },
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 409
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("username", "ADMIN"),
+        ("email", "ADMIN@EXAMPLE.COM"),
+    ],
+)
+def test_edit_rejects_case_insensitive_duplicate_username_or_email(
+    client, admin_headers, field, value
+):
+    created = client.post(
+        "/users",
+        json={
+            "username": "editableuser",
+            "email": "editable@example.com",
+            "password": "Test@123",
+        },
+        headers=admin_headers,
+    )
+    assert created.status_code == 201
+
+    response = client.patch(
+        f"/users/{created.json()['id']}",
+        json={field: value},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 409
+
+
+def test_editing_username_case_does_not_conflict_with_same_user(
+    client, admin_headers
+):
+    created = client.post(
+        "/users",
+        json={
+            "username": "caseuser",
+            "email": "caseuser@example.com",
+            "password": "Test@123",
+        },
+        headers=admin_headers,
+    )
+    assert created.status_code == 201
+
+    response = client.patch(
+        f"/users/{created.json()['id']}",
+        json={"username": "CaseUser"},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["username"] == "CaseUser"

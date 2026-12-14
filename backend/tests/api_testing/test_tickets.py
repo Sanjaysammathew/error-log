@@ -1,3 +1,10 @@
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from app.models.error_ticket import ErrorTickets
+
+
 def create_ticket(client, employee_headers, title="Printer not working"):
     response = client.post(
         "/tickets",
@@ -255,3 +262,139 @@ def test_due_date_extension_updates_activity(
         "/tickets/my", headers=employee_headers
     ).json()["items"]
     assert employee_list[0]["has_unread"] is True
+
+
+@pytest.mark.parametrize("due_offset_days", [-2, 8])
+@pytest.mark.asyncio
+async def test_due_date_extension_starts_from_later_of_now_or_current_due_date(
+    client, employee_headers, admin_headers, db_session, due_offset_days
+):
+    ticket_data = create_ticket(client, employee_headers)
+    ticket = await db_session.get(ErrorTickets, ticket_data["id"])
+    original_due_date = datetime.now(timezone.utc) + timedelta(
+        days=due_offset_days
+    )
+    ticket.due_date = original_due_date
+    await db_session.commit()
+
+    request_started = datetime.now(timezone.utc)
+    response = client.post(
+        f"/tickets/{ticket_data['id']}/extend-due-date",
+        json={"extra_days": 2, "reason": "Need additional time"},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 200, response.text
+    actual_due_date = datetime.fromisoformat(response.json()["due_date"])
+    expected_due_date = max(request_started, original_due_date) + timedelta(
+        days=2
+    )
+    assert abs((actual_due_date - expected_due_date).total_seconds()) < 5
+
+
+@pytest.mark.asyncio
+async def test_due_date_extension_cannot_exceed_thirty_total_days(
+    client, employee_headers, admin_headers, db_session
+):
+    ticket_data = create_ticket(client, employee_headers)
+    ticket = await db_session.get(ErrorTickets, ticket_data["id"])
+    ticket.extended_days = 29
+    await db_session.commit()
+
+    response = client.post(
+        f"/tickets/{ticket_data['id']}/extend-due-date",
+        json={"extra_days": 2, "reason": "Need additional time"},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "A ticket can be extended by no more than 30 days in total"
+    )
+
+
+@pytest.mark.parametrize("due_offset_days", [-5, 5])
+@pytest.mark.asyncio
+async def test_priority_change_preserves_deadline_and_never_sets_it_in_the_past(
+    client, employee_headers, admin_headers, db_session, due_offset_days
+):
+    ticket_data = create_ticket(client, employee_headers)
+    ticket = await db_session.get(ErrorTickets, ticket_data["id"])
+    ticket.created_at = datetime.now(timezone.utc) - timedelta(days=30)
+    original_due_date = datetime.now(timezone.utc) + timedelta(
+        days=due_offset_days
+    )
+    ticket.due_date = original_due_date
+    ticket.extended_days = 4
+    await db_session.commit()
+
+    request_started = datetime.now(timezone.utc)
+    response = client.patch(
+        f"/tickets/{ticket_data['id']}",
+        json={"priority": "high"},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 200, response.text
+    updated = response.json()
+    actual_due_date = datetime.fromisoformat(updated["due_date"])
+    assert updated["extended_days"] == 4
+    assert actual_due_date >= request_started
+    if due_offset_days > 0:
+        assert actual_due_date >= original_due_date
+
+
+@pytest.mark.asyncio
+async def test_reopening_overdue_resolved_ticket_resets_due_date_and_history(
+    client, employee_headers, admin_headers, db_session
+):
+    ticket_data = create_ticket(client, employee_headers)
+    resolved = client.patch(
+        f"/tickets/{ticket_data['id']}/status",
+        json={"status": "resolved"},
+        headers=admin_headers,
+    )
+    assert resolved.status_code == 200
+    ticket = await db_session.get(ErrorTickets, ticket_data["id"])
+    old_due_date = datetime.now(timezone.utc) - timedelta(days=2)
+    ticket.due_date = old_due_date
+    await db_session.commit()
+
+    request_started = datetime.now(timezone.utc)
+    response = client.patch(
+        f"/tickets/{ticket_data['id']}/status",
+        json={"status": "in_progress"},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 200, response.text
+    updated_due_date = datetime.fromisoformat(response.json()["due_date"])
+    assert updated_due_date > request_started + timedelta(days=2, hours=23)
+    history = client.get(
+        f"/tickets/{ticket_data['id']}/history",
+        headers=admin_headers,
+    ).json()["items"]
+    due_history = next(item for item in history if item["field_name"] == "due_date")
+    assert due_history["previous_value"] == old_due_date.isoformat()
+    assert datetime.fromisoformat(due_history["new_value"]) == updated_due_date
+
+
+def test_status_change_records_unread_admin_activity_for_employee(
+    client, employee_headers, admin_headers
+):
+    ticket = create_ticket(client, employee_headers)
+
+    response = client.patch(
+        f"/tickets/{ticket['id']}/status",
+        json={"status": "in_progress"},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 200, response.text
+    updated = response.json()
+    assert updated["last_activity_type"] == "status_changed"
+    assert updated["last_activity_by"]["role"] == "admin"
+    employee_ticket = client.get(
+        "/tickets/my", headers=employee_headers
+    ).json()["items"][0]
+    assert employee_ticket["has_unread"] is True

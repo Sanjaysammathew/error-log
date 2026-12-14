@@ -50,6 +50,13 @@ class TicketInterface(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def get_ticket_by_id_for_update(
+        self, ticket_id: int
+    ) -> ErrorTickets | None:
+        """Find and lock a ticket before applying a cumulative update."""
+        raise NotImplementedError
+
+    @abstractmethod
     async def get_owned_tickets(
         self, created_by_id: int, offset: int, limit: int, overdue: bool = False, status: TicketStatus | None = None
     ) -> list[ErrorTickets]:

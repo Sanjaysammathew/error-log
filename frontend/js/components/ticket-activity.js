@@ -15,5 +15,8 @@ export function unreadActivityLabel(ticket) {
   if (ticket.last_activity_type === "due_date_extended") {
     return `Due date extended by ${actor}`;
   }
+  if (ticket.last_activity_type === "status_changed") {
+    return `Status changed by ${activityBy?.role === "admin" ? "Admin" : actor}`;
+  }
   return `Updated by ${actor}`;
 }

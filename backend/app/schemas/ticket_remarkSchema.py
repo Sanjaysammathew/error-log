@@ -1,7 +1,8 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.models.enums import UserRole
+from app.schemas.validators import validate_text_has_alphanumeric
 
 
 class RemarkUser(BaseModel):
@@ -20,6 +21,12 @@ class RemarkCreate(BaseModel):
     remark: str = Field(..., min_length=1, max_length=2000)
 
     model_config = ConfigDict(str_strip_whitespace=True)
+
+    @field_validator("remark")
+    @classmethod
+    def remark_must_contain_a_letter_or_number(cls, value: str) -> str:
+        validate_text_has_alphanumeric(value, "Remark")
+        return value
 
 
 class RemarkResponse(BaseModel):

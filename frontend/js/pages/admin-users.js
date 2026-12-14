@@ -20,6 +20,15 @@ const state = { page: 1, editingUser: null };
 const addModal = new window.bootstrap.Modal(document.querySelector("#add-employee-modal"));
 const editModal = new window.bootstrap.Modal(document.querySelector("#edit-user-modal"));
 
+function showIdentityConflict(formSelector, error) {
+  if (error?.response?.status !== 409) return false;
+  const message = error.response.data?.detail || "Username or email is already in use.";
+  window.jQuery(formSelector)
+    .validate()
+    .showErrors({ username: message, email: message });
+  return true;
+}
+
 function renderUsers(response) {
   state.users = response.items;
   const activeCount = response.items.filter((user) => user.is_active).length;
@@ -88,7 +97,9 @@ async function addEmployee() {
     state.page = 1;
     await loadUsers();
   } catch (error) {
-    handleApiError(error);
+    if (!showIdentityConflict("#add-employee-form", error)) {
+      handleApiError(error);
+    }
   } finally {
     setButtonLoading("#add-employee-button", false);
   }
@@ -132,7 +143,9 @@ async function saveUser() {
     editModal.hide();
     await loadUsers();
   } catch (error) {
-    handleApiError(error);
+    if (!showIdentityConflict("#edit-user-form", error)) {
+      handleApiError(error);
+    }
   } finally {
     setButtonLoading("#save-user-button", false);
   }
@@ -172,15 +185,19 @@ async function init() {
   initValidation(
     "#add-employee-form",
     {
-      username: { required: true, minlength: 3, maxlength: 50 },
-      email: { required: true, email: true },
+      username: { required: true, usernameFormat: true },
+      email: { required: true, email: true, maxlength: 100 },
       department: { maxlength: 100 },
       password: { required: true, minlength: 8, maxlength: 128 },
       confirm_password: { required: true, equalTo: "#new-password" },
     },
     {
-      username: { required: "Username is required.", minlength: "Enter at least 3 characters." },
-      email: { required: "Email is required.", email: "Enter a valid email address." },
+      username: {
+        required: "Username is required.",
+        usernameFormat: "Use 3–50 characters: start with a letter, then use letters, numbers, periods, underscores, or spaces.",
+      },
+      email: { required: "Email is required.", email: "Enter a valid email address.", maxlength: "Email cannot exceed 100 characters" },
+      department: { maxlength: "Department cannot exceed 100 characters." },
       password: { required: "Password is required.", minlength: "Enter at least 8 characters." },
       confirm_password: { required: "Please confirm the password.", equalTo: "Passwords must match." },
     },
@@ -189,14 +206,18 @@ async function init() {
   initValidation(
     "#edit-user-form",
     {
-      username: { required: true, minlength: 3, maxlength: 50 },
-      email: { required: true, email: true },
+      username: { required: true, usernameFormat: true },
+      email: { required: true, email: true, maxlength: 100 },
       department: { maxlength: 100 },
       password: { minlength: 8, maxlength: 128 },
     },
     {
-      username: { required: "Username is required.", minlength: "Enter at least 3 characters." },
-      email: { required: "Email is required.", email: "Enter a valid email address." },
+      username: {
+        required: "Username is required.",
+        usernameFormat: "Use 3–50 characters: start with a letter, then use letters, numbers, periods, underscores, or spaces.",
+      },
+      email: { required: "Email is required.", email: "Enter a valid email address.", maxlength: "Email cannot exceed 100 characters" },
+      department: { maxlength: "Department cannot exceed 100 characters." },
       password: { minlength: "Enter at least 8 characters." },
     },
     saveUser,

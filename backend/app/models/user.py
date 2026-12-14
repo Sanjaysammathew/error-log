@@ -2,7 +2,7 @@ from datetime import datetime
 from datetime import timezone
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, Enum, Index, String, func
+from sqlalchemy import Boolean, DateTime, Enum, Index, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
@@ -24,6 +24,10 @@ class user(Base):
     __table_args__ = (
         Index("ix_users_role", "role"),
         Index("ix_users_is_active", "is_active"),
+        Index(
+            "uq_users_username_ci", text("lower(username)"), unique=True
+        ),
+        Index("uq_users_email_ci", text("lower(email)"), unique=True),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

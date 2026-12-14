@@ -18,7 +18,9 @@ class UserInterface(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    async def get_by_username_or_email(self, username: str, email: str) -> user | None:
+    async def get_by_username_or_email(
+        self, username: str, email: str, exclude_id: int | None = None
+    ) -> user | None:
         """Find an account matching the supplied username or email.
 
             This supports duplicate-account checks during registration.

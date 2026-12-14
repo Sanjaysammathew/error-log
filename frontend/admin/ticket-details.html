@@ -101,7 +101,7 @@
       <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
         <div class="modal-header"><h2 class="modal-title h5" id="extend-due-date-title">Extend Due Date</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button></div>
         <form id="extend-due-date-form" novalidate>
-          <div class="modal-body"><div class="mb-3"><label class="form-label" for="extra-days">Extra days</label><input class="form-control" id="extra-days" name="extra_days" type="number" min="1" max="30" /></div><div><label class="form-label" for="extend-reason">Reason</label><textarea class="form-control" id="extend-reason" name="reason" rows="4" maxlength="2000"></textarea></div></div>
+          <div class="modal-body"><div class="mb-3"><label class="form-label" for="extra-days">Extra days</label><input class="form-control" id="extra-days" name="extra_days" type="number" min="1" max="30" step="1" /><div class="form-text" id="extension-days-remaining" role="status">30 extension days remaining (30 days maximum per ticket).</div></div><div><label class="form-label" for="extend-reason">Reason</label><textarea class="form-control" id="extend-reason" name="reason" rows="4" maxlength="2000"></textarea></div></div>
           <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" id="extend-due-date-button" type="submit">Extend due date</button></div>
         </form>
       </div></div>
