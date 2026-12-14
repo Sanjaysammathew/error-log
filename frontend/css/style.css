@@ -1321,6 +1321,15 @@ label.error {
   line-height: 1.75;
 }
 
+.landing-login-note {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.55rem;
+  background: rgba(252, 251, 248, 0.55);
+}
+
 .login-card {
   position: relative;
   border-radius: 1rem;
@@ -1437,6 +1446,14 @@ footer .small {
 @media (max-width: 991.98px) {
   .landing-hero {
     min-height: auto;
+  }
+
+  .landing-hero .row {
+    align-items: flex-start !important;
+  }
+
+  .landing-hero .login-card {
+    scroll-margin-top: 1rem;
   }
 
   .ticket-details-sidebar {
