@@ -117,6 +117,15 @@ h6 {
   color: var(--app-text);
 }
 
+.app-navbar .nav-unread-link {
+  white-space: nowrap;
+}
+
+.app-navbar .nav-unread-link .badge {
+  font-size: 0.62rem;
+  line-height: 1;
+}
+
 .app-navbar .text-white {
   color: var(--app-text-soft) !important;
   font-size: 0.8rem;
@@ -339,6 +348,35 @@ h6 {
 .table tbody tr:hover {
   border-left-color: var(--app-accent);
   background: rgba(236, 231, 221, 0.55);
+}
+
+.table tbody tr.ticket-unread {
+  border-left-color: var(--app-accent);
+  background: rgba(30, 86, 67, 0.055);
+}
+
+.ticket-list-title {
+  display: block;
+}
+
+.unread-activity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+  color: var(--app-accent);
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.unread-dot {
+  display: inline-block;
+  flex: 0 0 0.45rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--app-accent);
+  box-shadow: 0 0 0 0.18rem rgba(30, 86, 67, 0.1);
 }
 
 .table tbody td {

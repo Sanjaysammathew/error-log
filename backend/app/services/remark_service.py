@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from app.exceptions.custom_exceptions import TicketNotFoundError
 from app.models.error_ticket import ErrorTickets
 from app.models.enums import TicketHistoryAction
@@ -32,6 +34,13 @@ class RemarkService:
             ticket=ticket,
             user=current_user,
         )
+        activity_at = datetime.now(timezone.utc)
+        remark.created_at = activity_at
+        ticket.last_activity_at = activity_at
+        ticket.last_activity_by_id = current_user.id
+        ticket.last_activity_type = "remark_added"
+        ticket.last_activity_by = current_user
+        ticket._has_unread = False
         await self.ticket_repository.create_remark(remark)
         await self.ticket_repository.create_history(
             TicketHistory(

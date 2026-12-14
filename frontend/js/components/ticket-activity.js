@@ -1,0 +1,16 @@
+export function unreadActivityLabel(ticket) {
+  const activityBy = ticket.last_activity_by;
+  const actor = activityBy?.role === "admin"
+    ? "Admin"
+    : activityBy?.username || "Employee";
+  if (ticket.last_activity_type === "remark_added") {
+    return `New remark from ${actor}`;
+  }
+  if (ticket.last_activity_type === "ticket_created") {
+    return `New ticket from ${actor}`;
+  }
+  if (ticket.last_activity_type === "due_date_extended") {
+    return `Due date extended by ${actor}`;
+  }
+  return `Updated by ${actor}`;
+}

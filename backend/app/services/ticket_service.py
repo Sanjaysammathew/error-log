@@ -40,6 +40,42 @@ from app.services.ticket_rules import (
 
 logger = logging.getLogger(__name__)
 SLA_DAYS = {TicketPriority.HIGH: 1, TicketPriority.MEDIUM: 3, TicketPriority.LOW: 7}
+ACTIVITY_TICKET_CREATED = "ticket_created"
+ACTIVITY_TICKET_EDITED = "ticket_edited"
+ACTIVITY_DUE_DATE_EXTENDED = "due_date_extended"
+
+
+def _set_ticket_activity(
+    ticket: ErrorTickets,
+    actor: user,
+    activity_type: str,
+    activity_at: datetime,
+) -> None:
+    ticket.last_activity_at = activity_at
+    ticket.last_activity_by_id = actor.id
+    ticket.last_activity_type = activity_type
+    ticket.last_activity_by = actor
+    ticket._has_unread = False
+
+
+def _set_unread_for_viewer(
+    ticket: ErrorTickets, user_id: int, role: UserRole
+) -> None:
+    seen_at = (
+        ticket.admin_seen_at
+        if role == UserRole.ADMIN
+        else ticket.employee_seen_at
+    )
+    activity_at = ticket.last_activity_at
+    if activity_at.tzinfo is None:
+        activity_at = activity_at.replace(tzinfo=timezone.utc)
+    if seen_at is not None and seen_at.tzinfo is None:
+        seen_at = seen_at.replace(tzinfo=timezone.utc)
+    ticket._has_unread = (
+        ticket.last_activity_by_id is not None
+        and ticket.last_activity_by_id != user_id
+        and (seen_at is None or activity_at > seen_at)
+    )
 
 
 def _calculate_due_date(
@@ -131,9 +167,14 @@ class TicketService:
             status=TicketStatus.OPEN,
             created_at=now,
             updated_at=now,
+            last_activity_at=now,
+            last_activity_by_id=current_user.id,
+            last_activity_type=ACTIVITY_TICKET_CREATED,
             created_by=current_user,
             assigned_admin=assigned_admin,
+            last_activity_by=current_user,
         )
+        ticket._has_unread = False
 
         try:
             await self.ticket_repository.create_ticket(ticket)
@@ -180,6 +221,8 @@ class TicketService:
             created_by_id, offset, size
         )
         total = await self.ticket_repository.count_owned_tickets(created_by_id)
+        for ticket in items:
+            _set_unread_for_viewer(ticket, created_by_id, UserRole.EMPLOYEE)
         return TicketListResponse(
             items=items, total=total, page=page, size=size
         )
@@ -188,6 +231,7 @@ class TicketService:
         self,
         page: int,
         size: int,
+        current_user: user,
         status: TicketStatus | None = None,
         creator_active: bool | None = None,
     ) -> TicketListResponse:
@@ -201,6 +245,7 @@ class TicketService:
         )
         for ticket in items:
             ticket.last_edited_by_employee = flags.get(ticket.id, False)
+            _set_unread_for_viewer(ticket, current_user.id, current_user.role)
         total = await self.ticket_repository.count_all_tickets(
             status, creator_active
         )
@@ -209,7 +254,10 @@ class TicketService:
         )
 
     async def get_ticket_by_id(
-        self, ticket_id: int, owner_id: int | None = None
+        self,
+        ticket_id: int,
+        owner_id: int | None = None,
+        current_user: user | None = None,
     ) -> ErrorTickets:
         """Return a ticket, hiding tickets outside an employee's ownership."""
         ticket = await self.ticket_repository.get_ticket_by_id(ticket_id)
@@ -219,7 +267,27 @@ class TicketService:
             raise TicketNotFoundError
         flags = await self.ticket_repository.latest_field_update_employee_flags([ticket.id])
         ticket.last_edited_by_employee = flags.get(ticket.id, False)
+        if current_user is not None:
+            _set_unread_for_viewer(ticket, current_user.id, current_user.role)
         return ticket
+
+    async def get_unread_count(self, current_user: user) -> int:
+        return await self.ticket_repository.count_unread_tickets(
+            current_user.id, current_user.role
+        )
+
+    async def mark_ticket_seen(
+        self, ticket_id: int, current_user: user
+    ) -> None:
+        owner_id = (
+            current_user.id
+            if current_user.role == UserRole.EMPLOYEE
+            else None
+        )
+        ticket = await self.get_ticket_by_id(ticket_id, owner_id)
+        await self.ticket_repository.mark_ticket_seen(
+            ticket.id, current_user.role, datetime.now(timezone.utc)
+        )
 
     async def update_ticket(
         self,
@@ -228,7 +296,9 @@ class TicketService:
         changed_by: user,
     ) -> ErrorTickets:
         """Update ticket fields permitted to administrators."""
-        ticket = await self.get_ticket_by_id(ticket_id)
+        ticket = await self.get_ticket_by_id(
+            ticket_id, current_user=changed_by
+        )
         ensure_status(ticket, EDITABLE_BY_ADMIN, "edit ticket")
         changes = ticket_data.model_dump(exclude_unset=True)
         if not changes:
@@ -240,7 +310,9 @@ class TicketService:
         old_values = {field: getattr(ticket, field) for field in changes}
         for field, value in changes.items():
             setattr(ticket, field, value)
-        ticket.updated_at = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)
+        ticket.updated_at = now
+        _set_ticket_activity(ticket, changed_by, ACTIVITY_TICKET_EDITED, now)
         history_rows = build_history_rows(
             ticket.id,
             changed_by.id,
@@ -255,6 +327,7 @@ class TicketService:
         ticket = await self.ticket_repository.get_ticket_by_id(ticket_id)
         if ticket is None or ticket.created_by_id != current_user.id:
             raise TicketNotFoundError
+        _set_unread_for_viewer(ticket, current_user.id, current_user.role)
         ensure_status(ticket, EDITABLE_BY_EMPLOYEE, "edit ticket")
         changes = {
             field: value
@@ -266,7 +339,9 @@ class TicketService:
         old_values = {field: getattr(ticket, field) for field in changes}
         for field, value in changes.items():
             setattr(ticket, field, value)
-        ticket.updated_at = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)
+        ticket.updated_at = now
+        _set_ticket_activity(ticket, current_user, ACTIVITY_TICKET_EDITED, now)
         history_rows = build_history_rows(
             ticket.id, current_user.id, old_values, changes
         )
@@ -291,6 +366,9 @@ class TicketService:
         )
         updated_ticket = await self.ticket_repository.save_ticket(
             ticket, history_rows
+        )
+        _set_unread_for_viewer(
+            updated_ticket, changed_by.id, changed_by.role
         )
 
         if (
@@ -324,6 +402,10 @@ class TicketService:
             ticket.priority, ticket.created_at, ticket.extended_days
         )
         ticket.due_date = new_due_date
+        activity_at = datetime.now(timezone.utc)
+        _set_ticket_activity(
+            ticket, current_user, ACTIVITY_DUE_DATE_EXTENDED, activity_at
+        )
         remark_text = (
             f"Due date extended by {data.extra_days} day(s) to "
             f"{new_due_date:%d %b %Y}. Reason: {data.reason}"
@@ -348,6 +430,7 @@ class TicketService:
             ticket_id=ticket.id,
             user_id=current_user.id,
             remark=remark_text,
+            created_at=activity_at,
             ticket=ticket,
             user=current_user,
         )

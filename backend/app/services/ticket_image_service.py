@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi import UploadFile
 
 from app.exceptions.custom_exceptions import TicketConflictError
@@ -36,13 +38,20 @@ class TicketImageService:
         owner_id: int | None,
     ) -> ErrorTickets:
         """Store an uploaded image and associate it with an eligible ticket."""
-        ticket = await self.ticket_service.get_ticket_by_id(ticket_id, owner_id)
+        ticket = await self.ticket_service.get_ticket_by_id(
+            ticket_id, owner_id, current_user
+        )
         ensure_status(ticket, IMAGE_UPLOAD_ALLOWED, "upload image")
         if ticket.image_path:
             raise TicketConflictError("A ticket can have only one image")
 
         file_path, _ = await save_image(upload_file)
         ticket.image_path = file_path
+        ticket.last_activity_at = datetime.now(timezone.utc)
+        ticket.last_activity_by_id = current_user.id
+        ticket.last_activity_type = "image_uploaded"
+        ticket.last_activity_by = current_user
+        ticket._has_unread = False
         history = TicketHistory(
             ticket_id=ticket.id,
             action=TicketHistoryAction.IMAGE_UPLOADED,

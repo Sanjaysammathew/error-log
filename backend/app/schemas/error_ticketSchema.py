@@ -2,8 +2,18 @@ from datetime import datetime, timezone
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
-from app.models.enums import TicketPriority, TicketStatus
+from app.models.enums import TicketPriority, TicketStatus, UserRole
 from app.schemas.userSchema import UserResponse
+
+
+class TicketActivityUser(BaseModel):
+    """Public identity fields for the author of the latest ticket activity."""
+
+    id: int
+    username: str
+    role: UserRole
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class TicketBase(BaseModel):
@@ -76,6 +86,11 @@ class TicketResponse(TicketBase):
     creator_active: bool = True
     due_date: datetime | None = None
     last_edited_by_employee: bool = False
+    last_activity_at: datetime
+    last_activity_by_id: int | None = None
+    last_activity_type: str | None = None
+    last_activity_by: TicketActivityUser | None = None
+    has_unread: bool = False
 
     created_by: UserResponse | None = None
     assigned_admin: UserResponse | None = None
@@ -100,3 +115,9 @@ class TicketListResponse(BaseModel):
     total: int
     page: int
     size: int
+
+
+class TicketUnreadCountResponse(BaseModel):
+    """Return the unread ticket count for the authenticated user."""
+
+    count: int

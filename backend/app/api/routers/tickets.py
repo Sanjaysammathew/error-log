@@ -11,6 +11,7 @@ from app.schemas.error_ticketSchema import (
     TicketUpdate,
     TicketUpdateStatus,
     ExtendDueDate,
+    TicketUnreadCountResponse,
 )
 from app.services.ticket_service import TicketService
 
@@ -38,6 +39,18 @@ async def get_my_tickets(
     return await ticket_service.get_my_tickets(current_user.id, page, size)
 
 
+@router.get("/unread-count", response_model=TicketUnreadCountResponse)
+async def get_unread_ticket_count(
+    ticket_service: TicketService = Depends(get_ticket_service),
+    current_user: user = Depends(
+        require_roles(UserRole.ADMIN, UserRole.EMPLOYEE)
+    ),
+) -> TicketUnreadCountResponse:
+    """Return the number of unread tickets visible to the current user."""
+    count = await ticket_service.get_unread_count(current_user)
+    return TicketUnreadCountResponse(count=count)
+
+
 @router.get("", response_model=TicketListResponse)
 async def get_all_tickets(
     page: int = Query(1, ge=1),
@@ -45,12 +58,28 @@ async def get_all_tickets(
     ticket_status: TicketStatus | None = Query(default=None, alias="status"),
     creator_active: bool | None = Query(default=None),
     ticket_service: TicketService = Depends(get_ticket_service),
-    _: user = Depends(require_roles(UserRole.ADMIN)),
+    current_user: user = Depends(require_roles(UserRole.ADMIN)),
 ) -> TicketListResponse:
     """List tickets for administrators, optionally filtered by status."""
     return await ticket_service.get_all_tickets(
-        page, size, ticket_status, creator_active
+        page,
+        size,
+        current_user,
+        status=ticket_status,
+        creator_active=creator_active,
     )
+
+
+@router.post("/{ticket_id}/seen", status_code=status.HTTP_204_NO_CONTENT)
+async def mark_ticket_seen(
+    ticket_id: int,
+    ticket_service: TicketService = Depends(get_ticket_service),
+    current_user: user = Depends(
+        require_roles(UserRole.ADMIN, UserRole.EMPLOYEE)
+    ),
+) -> None:
+    """Mark a ticket as seen by this user's role."""
+    await ticket_service.mark_ticket_seen(ticket_id, current_user)
 
 
 @router.get("/{ticket_id}", response_model=TicketResponse)
@@ -67,7 +96,9 @@ async def get_ticket_by_id(
         if current_user.role == UserRole.EMPLOYEE
         else None
     )
-    return await ticket_service.get_ticket_by_id(ticket_id, owner_id)
+    return await ticket_service.get_ticket_by_id(
+        ticket_id, owner_id, current_user
+    )
 
 
 @router.patch("/{ticket_id}", response_model=TicketResponse)

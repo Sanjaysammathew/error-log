@@ -18,8 +18,16 @@ export const TicketAPI = {
     return BaseAPI.get("/tickets", params);
   },
 
+  getUnreadCount() {
+    return BaseAPI.get("/tickets/unread-count");
+  },
+
   getById(id) {
     return BaseAPI.get(`/tickets/${id}`);
+  },
+
+  markSeen(id) {
+    return BaseAPI.post(`/tickets/${id}/seen`);
   },
 
   update(id, data) {

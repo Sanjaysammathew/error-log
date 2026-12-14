@@ -45,6 +45,9 @@ async def test_admin_adds_remark(remark_service, ticket_repository):
 
     assert result.ticket_id == 10
     assert result.user_id == 1
+    ticket = ticket_repository.get_ticket_by_id.return_value
+    assert ticket.last_activity_type == "remark_added"
+    assert ticket.last_activity_by_id == admin.id
     ticket_repository.commit.assert_awaited_once()
 
 

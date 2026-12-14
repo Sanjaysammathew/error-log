@@ -1,5 +1,7 @@
-from sqlalchemy import func, select
-from sqlalchemy.exc import DataError, IntegrityError
+from datetime import datetime
+
+from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -59,9 +61,10 @@ class TicketRepository(TicketInterface):
             .options(
                 selectinload(ErrorTickets.created_by),
                 selectinload(ErrorTickets.assigned_admin),
+                selectinload(ErrorTickets.last_activity_by),
             )
             .where(ErrorTickets.created_by_id == created_by_id)
-            .order_by(ErrorTickets.created_at.desc(), ErrorTickets.id.desc())
+            .order_by(ErrorTickets.last_activity_at.desc(), ErrorTickets.id.desc())
             .offset(offset)
             .limit(limit)
         )
@@ -75,6 +78,45 @@ class TicketRepository(TicketInterface):
         )
         return result.scalar_one()
 
+    async def count_unread_tickets(self, user_id: int, role: UserRole) -> int:
+        seen_at = (
+            ErrorTickets.admin_seen_at
+            if role == UserRole.ADMIN
+            else ErrorTickets.employee_seen_at
+        )
+        filters = [
+            ErrorTickets.last_activity_by_id.is_not(None),
+            ErrorTickets.last_activity_by_id != user_id,
+            or_(seen_at.is_(None), ErrorTickets.last_activity_at > seen_at),
+        ]
+        if role == UserRole.EMPLOYEE:
+            filters.append(ErrorTickets.created_by_id == user_id)
+        result = await self.db.execute(
+            select(func.count(ErrorTickets.id)).where(and_(*filters))
+        )
+        return result.scalar_one()
+
+    async def mark_ticket_seen(
+        self, ticket_id: int, role: UserRole, seen_at: datetime
+    ) -> None:
+        seen_field = "admin_seen_at" if role == UserRole.ADMIN else "employee_seen_at"
+        try:
+            await self.db.execute(
+                update(ErrorTickets)
+                .where(ErrorTickets.id == ticket_id)
+                .values(
+                    **{
+                        seen_field: seen_at,
+                        "updated_at": ErrorTickets.updated_at,
+                    }
+                )
+                .execution_options(synchronize_session=False)
+            )
+            await self.db.commit()
+        except SQLAlchemyError:
+            await self.db.rollback()
+            raise
+
     async def get_all_tickets(
         self,
         offset: int,
@@ -85,6 +127,7 @@ class TicketRepository(TicketInterface):
         query = select(ErrorTickets).options(
             selectinload(ErrorTickets.created_by),
             selectinload(ErrorTickets.assigned_admin),
+            selectinload(ErrorTickets.last_activity_by),
         )
         if creator_active is not None:
             query = query.join(ErrorTickets.created_by).where(
@@ -93,7 +136,7 @@ class TicketRepository(TicketInterface):
         if status is not None:
             query = query.where(ErrorTickets.status == status)
         result = await self.db.execute(
-            query.order_by(ErrorTickets.created_at.desc(), ErrorTickets.id.desc())
+            query.order_by(ErrorTickets.last_activity_at.desc(), ErrorTickets.id.desc())
             .offset(offset)
             .limit(limit)
         )
@@ -141,6 +184,7 @@ class TicketRepository(TicketInterface):
             .options(
                 selectinload(ErrorTickets.created_by),
                 selectinload(ErrorTickets.assigned_admin),
+                selectinload(ErrorTickets.last_activity_by),
             )
             .where(ErrorTickets.id == ticket_id)
         )
@@ -162,7 +206,9 @@ class TicketRepository(TicketInterface):
         except DataError as exc:
             await self.db.rollback()
             raise InvalidTicketDataError from exc
-        await self.db.refresh(ticket, ["created_by", "assigned_admin"])
+        await self.db.refresh(
+            ticket, ["created_by", "assigned_admin", "last_activity_by"]
+        )
         return ticket
 
     async def extend_ticket_due_date(
@@ -179,7 +225,9 @@ class TicketRepository(TicketInterface):
         except Exception:
             await self.db.rollback()
             raise
-        await self.db.refresh(ticket, ["created_by", "assigned_admin"])
+        await self.db.refresh(
+            ticket, ["created_by", "assigned_admin", "last_activity_by"]
+        )
 
     async def commit(self) -> None:
         """Persist the pending database changes.

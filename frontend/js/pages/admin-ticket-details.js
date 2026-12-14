@@ -2,7 +2,7 @@ import { HistoryAPI } from "../api/history-api.js";
 import { RemarkAPI } from "../api/remark-api.js";
 import { TicketAPI } from "../api/ticket-api.js";
 import { requireRole } from "../auth.js";
-import { renderNavbar } from "../components/navbar.js";
+import { refreshUnreadCount, renderNavbar } from "../components/navbar.js";
 import { priorityBadge, roleBadge, statusBadge } from "../components/badges.js";
 import { renderPagination } from "../components/pagination.js";
 import { PAGE_SIZE } from "../config.js";
@@ -274,11 +274,20 @@ async function addRemark() {
     updateRemarkCount();
     state.remarksPage = 1;
     await loadRemarks();
-    notify.success("Remark added successfully.");
+    notify.success(`Remark sent to ${state.ticket.created_by?.username || "employee"}`);
   } catch (error) {
     handleApiError(error);
   } finally {
     setButtonLoading("#add-remark-button", false);
+  }
+}
+
+async function markTicketSeen() {
+  try {
+    await TicketAPI.markSeen(ticketId);
+    await refreshUnreadCount({ force: true });
+  } catch (error) {
+    handleApiError(error);
   }
 }
 
@@ -314,6 +323,7 @@ async function init() {
   updateRemarkCount();
   document.querySelector("#upload-image-form").addEventListener("submit", (event) => { event.preventDefault(); uploadImage(); });
   await reloadAll();
+  if (state.ticket) await markTicketSeen();
 }
 
 init();

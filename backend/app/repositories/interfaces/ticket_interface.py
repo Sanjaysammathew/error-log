@@ -1,7 +1,8 @@
 from abc import ABC, abstractmethod
+from datetime import datetime
 
 from app.models.error_ticket import ErrorTickets
-from app.models.enums import TicketStatus
+from app.models.enums import TicketStatus, UserRole
 from app.models.ticket_remark import TicketRemark
 from app.models.ticket_history import TicketHistory
 
@@ -57,6 +58,18 @@ class TicketInterface(ABC):
 
     @abstractmethod
     async def count_owned_tickets(self, created_by_id: int) -> int:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def count_unread_tickets(self, user_id: int, role: UserRole) -> int:
+        """Count unread tickets visible to the given user role."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def mark_ticket_seen(
+        self, ticket_id: int, role: UserRole, seen_at: datetime
+    ) -> None:
+        """Update only the role-specific seen timestamp."""
         raise NotImplementedError
 
     @abstractmethod

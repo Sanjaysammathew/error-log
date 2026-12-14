@@ -22,6 +22,7 @@ class ErrorTickets(Base):
         Index("ix_error_tickets_assigned_admin_id", "assigned_admin_id"),
         Index("ix_error_tickets_status", "status"),
         Index("ix_error_tickets_created_at", "created_at"),
+        Index("ix_error_tickets_last_activity_at_id", "last_activity_at", "id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -67,6 +68,22 @@ class ErrorTickets(Base):
         server_default=func.now(),
         nullable=False,
     )
+    last_activity_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+        nullable=False,
+    )
+    last_activity_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id"), nullable=True
+    )
+    last_activity_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    admin_seen_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    employee_seen_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     created_by_id: Mapped[int] = mapped_column(
         ForeignKey("users.id"), nullable=False
@@ -82,6 +99,9 @@ class ErrorTickets(Base):
     )
     assigned_admin: Mapped["user"] = relationship(
         "user", foreign_keys=[assigned_admin_id], back_populates="tickets_assigned"
+    )
+    last_activity_by: Mapped["user | None"] = relationship(
+        "user", foreign_keys=[last_activity_by_id]
     )
     history: Mapped[list["TicketHistory"]] = relationship(
         "TicketHistory", back_populates="ticket", cascade="all, delete-orphan"
@@ -102,3 +122,8 @@ class ErrorTickets(Base):
     def creator_active(self) -> bool:
         """Return whether the ticket creator is active."""
         return self.created_by.is_active if self.created_by is not None else True
+
+    @property
+    def has_unread(self) -> bool:
+        """Return the viewer-specific unread state prepared by the service."""
+        return getattr(self, "_has_unread", False)

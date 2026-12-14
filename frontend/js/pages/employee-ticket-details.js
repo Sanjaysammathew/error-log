@@ -1,7 +1,7 @@
 import { RemarkAPI } from "../api/remark-api.js";
 import { TicketAPI } from "../api/ticket-api.js";
 import { requireRole } from "../auth.js";
-import { renderNavbar } from "../components/navbar.js";
+import { refreshUnreadCount, renderNavbar } from "../components/navbar.js";
 import { priorityBadge, roleBadge, statusBadge } from "../components/badges.js";
 import { renderPagination } from "../components/pagination.js";
 import { PAGE_SIZE } from "../config.js";
@@ -211,11 +211,20 @@ async function addRemark() {
     updateRemarkCount();
     state.remarksPage = 1;
     await loadRemarks();
-    notify.success("Remark added successfully.");
+    notify.success("Remark sent to admin");
   } catch (error) {
     handleApiError(error);
   } finally {
     setButtonLoading("#add-remark-button", false);
+  }
+}
+
+async function markTicketSeen() {
+  try {
+    await TicketAPI.markSeen(ticketId);
+    await refreshUnreadCount({ force: true });
+  } catch (error) {
+    handleApiError(error);
   }
 }
 
@@ -258,6 +267,7 @@ async function init() {
     uploadImage();
   });
   await loadTicket();
+  if (state.ticket) await markTicketSeen();
   if (state.ticket) await loadRemarks();
 }
 

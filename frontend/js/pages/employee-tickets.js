@@ -1,6 +1,7 @@
 import { TicketAPI } from "../api/ticket-api.js";
 import { requireRole } from "../auth.js";
 import { renderNavbar } from "../components/navbar.js";
+import { unreadActivityLabel } from "../components/ticket-activity.js";
 import { priorityBadge, statusBadge, overdueBadge } from "../components/badges.js";
 import { renderPagination } from "../components/pagination.js";
 import { PAGE_SIZE } from "../config.js";
@@ -14,7 +15,7 @@ import {
   setTableLoading,
 } from "../utils.js";
 
-const state = { page: 1 };
+const state = { page: 1, requestId: 0 };
 const modal = new window.bootstrap.Modal(document.querySelector("#new-ticket-modal"));
 
 function renderTickets(response) {
@@ -27,24 +28,29 @@ function renderTickets(response) {
   document.querySelector("#employee-page-label").textContent = String(response.page).padStart(2, "0");
   const list = document.querySelector("#ticket-list");
   const empty = document.querySelector("#ticket-empty");
-  setTableLoading(list, 7, false);
   empty.classList.toggle("d-none", response.items.length > 0);
+  const rows = document.createDocumentFragment();
 
   response.items.forEach((ticket) => {
     const dueDate = ticket.due_date
       ? `${escapeHtml(formatDate(ticket.due_date))}${ticket.is_overdue ? ` ${overdueBadge(true)}` : ""}`
       : "—";
+    const unread = ticket.has_unread
+      ? `<span class="unread-activity"><span class="unread-dot" aria-hidden="true"></span>${escapeHtml(unreadActivityLabel(ticket))}</span>`
+      : "";
     const row = document.createElement("tr");
+    row.classList.toggle("ticket-unread", ticket.has_unread);
     row.innerHTML = `
       <td class="text-nowrap fw-semibold">${escapeHtml(ticket.ticket_number)}</td>
-      <td>${escapeHtml(ticket.title)}</td>
+      <td><span class="ticket-list-title">${escapeHtml(ticket.title)}</span>${unread}</td>
       <td>${priorityBadge(escapeHtml(ticket.priority))}</td>
       <td>${statusBadge(escapeHtml(ticket.status))}</td>
       <td class="text-nowrap">${dueDate}</td>
       <td class="text-nowrap">${escapeHtml(formatDate(ticket.created_at))}</td>
       <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="/employee/ticket-details.html?id=${encodeURIComponent(ticket.id)}">View</a></td>`;
-    list.appendChild(row);
+    rows.appendChild(row);
   });
+  list.replaceChildren(rows);
 
   renderPagination("#ticket-pagination", response, (page) => {
     state.page = page;
@@ -52,14 +58,22 @@ function renderTickets(response) {
   });
 }
 
-async function loadTickets() {
+async function loadTickets(showLoading = true) {
   const list = document.querySelector("#ticket-list");
-  setTableLoading(list, 7, true);
+  const requestId = ++state.requestId;
+  if (showLoading) setTableLoading(list, 7, true);
   try {
-    renderTickets(await TicketAPI.getMine(state.page, PAGE_SIZE));
+    const response = await TicketAPI.getMine(state.page, PAGE_SIZE);
+    if (requestId !== state.requestId) return;
+    renderTickets(response);
   } catch (error) {
-    setTableLoading(list, 7, false);
-    handleApiError(error);
+    if (requestId !== state.requestId) return;
+    if (showLoading) {
+      setTableLoading(list, 7, false);
+      handleApiError(error);
+    } else {
+      console.error("Unable to refresh employee ticket list.", error);
+    }
   }
 }
 
@@ -116,6 +130,7 @@ async function init() {
     createTicket,
   );
   await loadTickets();
+  window.setInterval(() => { void loadTickets(false); }, 30000);
 }
 
 init();
