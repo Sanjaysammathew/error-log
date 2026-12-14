@@ -2,7 +2,7 @@ import { RemarkAPI } from "../api/remark-api.js";
 import { TicketAPI } from "../api/ticket-api.js";
 import { requireRole } from "../auth.js";
 import { renderNavbar } from "../components/navbar.js";
-import { priorityBadge, roleBadge, statusBadge, overdueBadge } from "../components/badges.js";
+import { priorityBadge, roleBadge, statusBadge } from "../components/badges.js";
 import { renderPagination } from "../components/pagination.js";
 import { PAGE_SIZE } from "../config.js";
 import {
@@ -29,48 +29,78 @@ function isNotFound(error) {
   return error?.response?.status === 404;
 }
 
+function relativeDueDate(isoDate) {
+  const dueTime = new Date(isoDate).getTime();
+  if (Number.isNaN(dueTime)) return "";
+  const remaining = dueTime - Date.now();
+  const absolute = Math.abs(remaining);
+  const isOverdue = remaining < 0;
+  const days = isOverdue ? Math.floor(absolute / 86400000) : Math.ceil(absolute / 86400000);
+  const hours = isOverdue ? Math.floor(absolute / 3600000) : Math.ceil(absolute / 3600000);
+  const amount = days >= 1 ? `${days} day${days === 1 ? "" : "s"}` : hours >= 1 ? `${hours} hour${hours === 1 ? "" : "s"}` : "less than an hour";
+  const label = isOverdue ? `Overdue by ${amount}` : `Due in ${amount}`;
+  const color = isOverdue ? "overdue" : remaining <= 86400000 ? "soon" : "good";
+  return `<span class="due-relative due-${color}">${label}</span>`;
+}
+
+function dueDateMarkup(ticket) {
+  if (!ticket.due_date) return "—";
+  const date = escapeHtml(formatDate(ticket.due_date));
+  if (["resolved", "closed"].includes(ticket.status)) return date;
+  return `<span class="due-date-value">${date}</span>${relativeDueDate(ticket.due_date)}`;
+}
+
+function metadataItem(icon, label, value) {
+  return `<div class="metadata-item"><span class="metadata-icon"><i class="bi ${icon}" aria-hidden="true"></i></span><div><span class="metadata-label">${label}</span><div class="metadata-value">${value}</div></div></div>`;
+}
+
 function renderTicket(ticket) {
-  const image = ticket.image_url
-    ? `<a href="${escapeHtml(getImageUrl(ticket.image_url))}" target="_blank" rel="noopener noreferrer"><img class="ticket-image" src="${escapeHtml(getImageUrl(ticket.image_url))}" alt="Screenshot for ${escapeHtml(ticket.ticket_number)}" /></a>`
-    : "<p class=\"app-muted mb-0\">No image</p>";
-  const dueDate = ticket.due_date
-    ? `${escapeHtml(formatDate(ticket.due_date))}${ticket.is_overdue ? ` ${overdueBadge(true)}` : ""}`
-    : "—";
-  const canEdit = ticket.status === "open";
   const canUpload = ["open", "in_progress"].includes(ticket.status) && !ticket.image_url;
+  const image = ticket.image_url
+    ? `<a class="screenshot-link" href="${escapeHtml(getImageUrl(ticket.image_url))}" target="_blank" rel="noopener noreferrer" aria-label="View full-size screenshot"><img class="ticket-image" src="${escapeHtml(getImageUrl(ticket.image_url))}" alt="Screenshot for ${escapeHtml(ticket.ticket_number)}" /><span class="screenshot-hint">Click to view full size</span></a>`
+    : `<div class="screenshot-placeholder"><i class="bi bi-image" aria-hidden="true"></i><span>No screenshot attached</span>${canUpload ? '<button class="btn btn-sm btn-outline-primary" id="upload-image-button-trigger" type="button"><i class="bi bi-upload me-2" aria-hidden="true"></i>Upload screenshot</button>' : ""}</div>`;
+  const canEdit = ticket.status === "open";
   const container = document.querySelector("#ticket-details");
+  const activeStep = ["open", "in_progress", "resolved", "closed"].indexOf(ticket.status);
+  const steps = [
+    ["open", "Open"],
+    ["in_progress", "In progress"],
+    ["resolved", "Resolved"],
+    ["closed", "Closed"],
+  ];
+  const createdBy = escapeHtml(ticket.created_by?.username || "Unknown user");
+  const assignedAdmin = escapeHtml(ticket.assigned_admin?.username || "Unassigned");
 
   container.innerHTML = `
-    <section class="app-card p-4 p-md-5">
-      <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
-        <div>
-          <p class="eyebrow text-primary fw-semibold mb-2">${escapeHtml(ticket.ticket_number)}</p>
+    <section class="app-card ticket-header-card p-4 mb-3">
+      <a class="ticket-back-link" href="/employee/tickets.html"><i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Back to My Tickets</a>
+      <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+        <div class="ticket-title-block">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <span class="ticket-number">${escapeHtml(ticket.ticket_number)}</span>
+            ${priorityBadge(ticket.priority)}${statusBadge(ticket.status)}
+          </div>
           <h1 class="h2 mb-0">${escapeHtml(ticket.title)}</h1>
         </div>
-        <div class="d-flex gap-2">
-          ${canEdit ? '<button class="btn btn-outline-primary" id="edit-ticket-button" type="button">Edit</button>' : ""}
-          ${canUpload ? '<button class="btn btn-outline-primary" id="upload-image-button-trigger" type="button">Upload image</button>' : ""}
+        <div class="d-flex flex-wrap gap-2 ticket-header-actions">
+          ${canEdit ? '<button class="btn btn-outline-primary" id="edit-ticket-button" type="button"><i class="bi bi-pencil me-2" aria-hidden="true"></i>Edit</button>' : ""}
         </div>
       </div>
-      <div class="row g-4">
-        <div class="col-lg-8">
-          <h2 class="h6 text-uppercase app-muted">Description</h2>
-          <p class="ticket-description">${escapeHtml(ticket.description || "No description")}</p>
-          <h2 class="h6 text-uppercase app-muted mt-4">Screenshot</h2>
-          <div>${image}</div>
-        </div>
-        <div class="col-lg-4">
-          <dl class="row mb-0 ticket-meta">
-            <dt class="col-sm-5">Priority</dt><dd class="col-sm-7">${priorityBadge(escapeHtml(ticket.priority))}</dd>
-            <dt class="col-sm-5">Status</dt><dd class="col-sm-7">${statusBadge(escapeHtml(ticket.status))}</dd>
-            <dt class="col-sm-5">Due date</dt><dd class="col-sm-7">${dueDate}</dd>
-            <dt class="col-sm-5">Created</dt><dd class="col-sm-7">${escapeHtml(formatDate(ticket.created_at))}</dd>
-            <dt class="col-sm-5">Assigned admin</dt><dd class="col-sm-7">${escapeHtml(ticket.assigned_admin?.username || "Unassigned")}</dd>
-          </dl>
-        </div>
-      </div>
+    </section>
+    <section class="app-card status-panel p-3 p-md-4 mb-4" aria-label="Ticket status">
+      <ol class="ticket-stepper">
+        ${steps.map(([value, label], index) => `<li class="ticket-step ${index < activeStep ? "is-complete" : ""} ${index === activeStep ? "is-current" : ""}" ${index === activeStep ? 'aria-current="step"' : ""}><span class="step-indicator">${index < activeStep ? '<i class="bi bi-check-lg" aria-hidden="true"></i>' : index + 1}</span><span>${label}</span></li>`).join("")}
+      </ol>
     </section>`;
 
+  document.querySelector("#ticket-description").textContent = ticket.description || "No description provided.";
+  document.querySelector("#ticket-image").innerHTML = image;
+  document.querySelector("#ticket-metadata").innerHTML = [
+    metadataItem("bi-calendar-event", "Due date", dueDateMarkup(ticket)),
+    metadataItem("bi-clock", "Created", escapeHtml(formatDate(ticket.created_at))),
+    metadataItem("bi-person", "Created by", createdBy),
+    metadataItem("bi-person-badge", "Assigned admin", assignedAdmin),
+  ].join("");
   document.querySelector("#remark-form").classList.toggle("d-none", ticket.status === "closed");
   document.querySelector("#edit-ticket-button")?.addEventListener("click", openEditModal);
   document.querySelector("#upload-image-button-trigger")?.addEventListener("click", () => uploadModal.show());
@@ -97,15 +127,11 @@ function renderRemarks(response) {
 
   response.items.forEach((item) => {
     const own = item.user_id === state.user.id;
+    const name = item.user.username || "Unknown user";
+    const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join("").toUpperCase();
     const article = document.createElement("article");
     article.className = `remark-bubble ${own ? "remark-own" : "remark-admin"}`;
-    article.innerHTML = `
-      <div class="d-flex align-items-center gap-2 mb-2">
-        <strong>${escapeHtml(item.user.username)}</strong>
-        ${roleBadge(escapeHtml(item.user.role))}
-        <time class="small app-muted ms-auto" datetime="${escapeHtml(item.created_at)}">${escapeHtml(formatDate(item.created_at))}</time>
-      </div>
-      <p class="mb-0">${escapeHtml(item.remark)}</p>`;
+    article.innerHTML = `<div class="remark-heading"><span class="remark-avatar" aria-hidden="true">${escapeHtml(initials)}</span><div class="remark-author"><strong>${escapeHtml(name)}</strong>${roleBadge(item.user.role)}</div><time datetime="${escapeHtml(item.created_at)}">${escapeHtml(formatDate(item.created_at))}</time></div><p class="mb-0">${escapeHtml(item.remark)}</p>`;
     list.appendChild(article);
   });
 
@@ -182,6 +208,7 @@ async function addRemark() {
   try {
     await RemarkAPI.add(ticketId, document.querySelector("#remark-text").value.trim());
     document.querySelector("#remark-form").reset();
+    updateRemarkCount();
     state.remarksPage = 1;
     await loadRemarks();
     notify.success("Remark added successfully.");
@@ -190,6 +217,10 @@ async function addRemark() {
   } finally {
     setButtonLoading("#add-remark-button", false);
   }
+}
+
+function updateRemarkCount() {
+  document.querySelector("#remark-count").textContent = String(document.querySelector("#remark-text").value.length);
 }
 
 async function init() {
@@ -220,6 +251,8 @@ async function init() {
     { remark: { required: "Remark is required.", maxlength: "Remark cannot exceed 2000 characters." } },
     addRemark,
   );
+  document.querySelector("#remark-text").addEventListener("input", updateRemarkCount);
+  updateRemarkCount();
   document.querySelector("#upload-image-form").addEventListener("submit", (event) => {
     event.preventDefault();
     uploadImage();
