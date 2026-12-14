@@ -581,29 +581,44 @@ label.error {
   padding: 0.34rem 0.5rem;
 }
 
-.status-badge.status-open {
-  border-color: rgba(154, 92, 0, 0.2);
-  background: rgba(194, 120, 3, 0.13);
-  color: var(--app-amber);
+.badge.status-badge.status-open {
+  border-color: #b6d2f0;
+  background-color: #e8f1fb;
+  color: #1d4e89;
 }
 
-.status-badge.status-in_progress {
-  border-color: rgba(42, 92, 138, 0.2);
-  background: rgba(42, 92, 138, 0.11);
-  color: #24577f;
+.badge.status-badge.status-in_progress {
+  border-color: #d5c4ed;
+  background-color: #f0eafa;
+  color: #5b3b8c;
 }
 
-.status-badge.status-resolved {
-  border-color: rgba(35, 107, 67, 0.2);
-  background: rgba(35, 107, 67, 0.11);
-  color: var(--app-green);
+.badge.status-badge.status-resolved,
+.badge.priority-badge.priority-low {
+  border-color: #b9d8c2;
+  background-color: #e8f4ec;
+  color: #236b43;
 }
 
-.status-badge.status-closed,
-.status-badge.status-unknown {
+.badge.status-badge.status-closed,
+.badge.priority-badge.priority-high,
+.badge.priority-badge.priority-critical {
+  border-color: #e9b9be;
+  background-color: #fbecee;
+  color: #9e2f36;
+}
+
+.badge.status-badge.status-unknown,
+.badge.priority-badge.priority-unknown {
   border-color: var(--app-border);
-  background: rgba(130, 125, 114, 0.1);
+  background-color: rgba(130, 125, 114, 0.1);
   color: var(--app-text-soft);
+}
+
+.badge.priority-badge.priority-medium {
+  border-color: #e8c99e;
+  background-color: #fff3e2;
+  color: #8a4b08;
 }
 
 .text-bg-primary {
