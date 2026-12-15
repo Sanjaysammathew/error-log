@@ -60,15 +60,44 @@ export function handleApiError(error) {
 if (window.jQuery?.validator) {
   const validator = window.jQuery.validator;
   validator.addMethod(
+    "containsThreeLetters",
+    function (value, element) { return this.optional(element) || (value.match(/\p{L}/gu) || []).length >= 3; },
+    "Enter at least 3 letters.",
+  );
+  validator.addMethod(
     "usernameFormat",
     function (value, element) {
       if (this.optional(element)) return true;
       const username = value.trim();
       return Array.from(username).length >= 3
         && Array.from(username).length <= 50
-        && /^[\p{L}][\p{L}\p{N}._ ]*$/u.test(username);
+        && /^[\p{L}][\p{L}\p{N}._ ]*$/u.test(username)
+        && !/[._ ]{2}/u.test(username);
     },
     "Use 3–50 characters: start with a letter, then use letters, numbers, periods, underscores, or spaces.",
+  );
+  validator.addMethod(
+    "descriptionFormat",
+    function (value, element) {
+      const text = value.trim();
+      return this.optional(element) || (text.length >= 10 && text.length <= 255 && (text.match(/\p{L}/gu) || []).length >= 3);
+    },
+    "Use 10–255 characters with at least 3 letters.",
+  );
+  validator.addMethod(
+    "departmentFormat",
+    function (value, element) {
+      const text = value.trim();
+      return this.optional(element) || (text.length >= 2 && text.length <= 100 && (text.match(/\p{L}/gu) || []).length >= 2 && /^[\p{L}\p{N} &-]+$/u.test(text));
+    },
+    "Use 2–100 characters, including at least 2 letters; allowed: letters, numbers, spaces, & and hyphens.",
+  );
+  validator.addMethod(
+    "passwordFormat",
+    function (value, element) {
+      return this.optional(element) || (value.length >= 8 && value.length <= 128 && /\p{L}/u.test(value) && /\p{N}/u.test(value));
+    },
+    "Use 8–128 characters with at least 1 letter and 1 number.",
   );
   validator.addMethod(
     "containsLetter",

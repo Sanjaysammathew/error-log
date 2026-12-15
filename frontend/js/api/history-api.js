@@ -1,7 +1,8 @@
 import BaseAPI from "./base-api.js";
 
-export const HistoryAPI = {
-  getByTicket(ticketId, page, size) {
+export class HistoryService {
+  static getByTicket(ticketId, page, size) {
     return BaseAPI.get(`/tickets/${ticketId}/history`, { page, size });
-  },
-};
+  }
+}
+export const HistoryAPI = HistoryService;

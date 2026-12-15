@@ -127,7 +127,8 @@ async function createTicket() {
   }
 }
 
-async function init() {
+class EmployeeTicketsPage {
+  static async init() {
   const user = await requireRole("employee");
   if (!user) return;
 
@@ -148,7 +149,7 @@ async function init() {
         maxlength: 100,
         containsLetter: true,
       },
-      description: { maxlength: 255, containsAlphanumeric: true },
+      description: { required: true, descriptionFormat: true },
     },
     {
       title: {
@@ -158,14 +159,14 @@ async function init() {
         containsLetter: "Title must contain at least one letter.",
       },
       description: {
-        maxlength: "Description cannot exceed 255 characters.",
-        containsAlphanumeric: "Description must contain at least one letter or number.",
+        required: "Description is required.", descriptionFormat: "Use 10–255 characters with at least 3 letters.",
       },
     },
     createTicket,
   );
   await loadTickets();
   window.setInterval(() => { void loadTickets(false); }, 30000);
+  }
 }
 
-init();
+EmployeeTicketsPage.init();

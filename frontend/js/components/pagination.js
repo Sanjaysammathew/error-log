@@ -1,4 +1,5 @@
-export function renderPagination(container, { total = 0, page = 1, size = 10 }, onChange) {
+export class PaginationComponent {
+  static render(container, { total = 0, page = 1, size = 10 }, onChange) {
   const element = typeof container === "string" ? document.querySelector(container) : container;
   if (!element) return;
 
@@ -33,4 +34,6 @@ export function renderPagination(container, { total = 0, page = 1, size = 10 }, 
   element.querySelectorAll("[data-page]").forEach((button) => {
     button.addEventListener("click", () => onChange(Number(button.dataset.page)));
   });
+  }
 }
+export const renderPagination = PaginationComponent.render.bind(PaginationComponent);

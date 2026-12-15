@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Path, Query, status
 
 from app.api.dependency.dependencies import get_user_service, require_roles
 from app.models.enums import UserRole
@@ -30,7 +30,7 @@ async def register(
 
 @router.get("", response_model=UserListResponse)
 async def list_users(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=2_147_483_647),
     size: int = Query(10, ge=1, le=100),
     user_service: UserService = Depends(get_user_service),
     _: user = Depends(require_roles(UserRole.ADMIN)),
@@ -45,7 +45,7 @@ async def list_users(
 
 @router.get("/{user_id}", response_model=UserResponse)
 async def get_user_by_id(
-    user_id: int,
+    user_id: int = Path(..., ge=1, le=2_147_483_647),
     user_service: UserService = Depends(get_user_service),
     _: user = Depends(require_roles(UserRole.ADMIN)),
 ) -> user:
@@ -59,8 +59,8 @@ async def get_user_by_id(
 
 @router.patch("/{user_id}", response_model=UserResponse)
 async def patch_user(
-    user_id: int,
     user_data: UserUpdate,
+    user_id: int = Path(..., ge=1, le=2_147_483_647),
     user_service: UserService = Depends(get_user_service),
     _: user = Depends(require_roles(UserRole.ADMIN)),
 ) -> user:
@@ -74,7 +74,7 @@ async def patch_user(
 
 @router.patch("/{user_id}/deactivate", response_model=UserResponse)
 async def deactivate_user(
-    user_id: int,
+    user_id: int = Path(..., ge=1, le=2_147_483_647),
     user_service: UserService = Depends(get_user_service),
     _: user = Depends(require_roles(UserRole.ADMIN)),
 ) -> user:
@@ -88,7 +88,7 @@ async def deactivate_user(
 
 @router.patch("/{user_id}/activate", response_model=UserResponse)
 async def activate_user(
-    user_id: int,
+    user_id: int = Path(..., ge=1, le=2_147_483_647),
     user_service: UserService = Depends(get_user_service),
     _: user = Depends(require_roles(UserRole.ADMIN)),
 ) -> user:

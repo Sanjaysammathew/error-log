@@ -265,7 +265,8 @@ function updateRemarkCount() {
   document.querySelector("#remark-count").textContent = String(document.querySelector("#remark-text").value.length);
 }
 
-async function init() {
+class EmployeeTicketDetailsPage {
+  static async init() {
   const user = await requireRole("employee");
   if (!user) return;
   state.user = user;
@@ -285,7 +286,7 @@ async function init() {
         maxlength: 100,
         containsLetter: true,
       },
-      description: { maxlength: 255, containsAlphanumeric: true },
+      description: { required: true, descriptionFormat: true },
     },
     {
       title: {
@@ -295,8 +296,7 @@ async function init() {
         containsLetter: "Title must contain at least one letter.",
       },
       description: {
-        maxlength: "Description cannot exceed 255 characters.",
-        containsAlphanumeric: "Description must contain at least one letter or number.",
+        required: "Description is required.", descriptionFormat: "Use 10–255 characters with at least 3 letters.",
       },
     },
     saveTicket,
@@ -330,6 +330,7 @@ async function init() {
   await loadTicket();
   if (state.ticket) await markTicketSeen();
   if (state.ticket) await loadRemarks();
+  }
 }
 
-init();
+EmployeeTicketDetailsPage.init();

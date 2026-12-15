@@ -1,27 +1,27 @@
 import BaseAPI from "./base-api.js";
 
-export const UserAPI = {
-  create(data) {
+export class UserService {
+  static create(data) {
     return BaseAPI.post("/users", data);
-  },
+  }
 
-  getAll(page, size) {
+  static getAll(page, size) {
     return BaseAPI.get("/users", { page, size });
-  },
+  }
 
-  getById(id) {
+  static getById(id) {
     return BaseAPI.get(`/users/${id}`);
-  },
+  }
 
-  update(id, data) {
+  static update(id, data) {
     return BaseAPI.patch(`/users/${id}`, data);
-  },
-
-  deactivate(id) {
+  }
+  static deactivate(id) {
     return BaseAPI.patch(`/users/${id}/deactivate`);
-  },
+  }
 
-  activate(id) {
+  static activate(id) {
     return BaseAPI.patch(`/users/${id}/activate`);
-  },
-};
+  }
+}
+export const UserAPI = UserService;

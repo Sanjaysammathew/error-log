@@ -80,7 +80,8 @@ async function loadTickets(showLoading = true) {
   }
 }
 
-async function init() {
+class AdminTicketsPage {
+  static async init() {
   const user = await requireRole("admin");
   if (!user) return;
   renderNavbar("#navbar", user);
@@ -92,6 +93,7 @@ async function init() {
   });
   await loadTickets();
   window.setInterval(() => { void loadTickets(false); }, 30000);
+  }
 }
 
-init();
+AdminTicketsPage.init();

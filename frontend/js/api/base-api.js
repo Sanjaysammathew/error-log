@@ -1,20 +1,20 @@
 import apiClient from "./api-client.js";
 
-const get = (url, params) => apiClient.get(url, { params }).then((response) => response.data);
-const post = (url, data, config) => apiClient.post(url, data, config).then((response) => response.data);
-const put = (url, data, config) => apiClient.put(url, data, config).then((response) => response.data);
-const patch = (url, data, config) => apiClient.patch(url, data, config).then((response) => response.data);
-const del = (url, data, config) => apiClient.delete(url, { data, ...config }).then((response) => response.data);
-const postForm = (url, formData) => apiClient.post(url, formData, { headers: { "Content-Type": undefined } }).then((response) => response.data);
-
-const BaseAPI = {
-  get,
-  post,
-  put,
-  patch,
-  delete: del,
-  postForm,
-};
+class BaseApiClient {
+  static get(url, params) { return apiClient.get(url, { params }).then((response) => response.data); }
+  static post(url, data, config) { return apiClient.post(url, data, config).then((response) => response.data); }
+  static put(url, data, config) { return apiClient.put(url, data, config).then((response) => response.data); }
+  static patch(url, data, config) { return apiClient.patch(url, data, config).then((response) => response.data); }
+  static delete(url, data, config) { return apiClient.delete(url, { data, ...config }).then((response) => response.data); }
+  static postForm(url, formData) { return apiClient.post(url, formData, { headers: { "Content-Type": undefined } }).then((response) => response.data); }
+}
+const get = BaseApiClient.get.bind(BaseApiClient);
+const post = BaseApiClient.post.bind(BaseApiClient);
+const put = BaseApiClient.put.bind(BaseApiClient);
+const patch = BaseApiClient.patch.bind(BaseApiClient);
+const del = BaseApiClient.delete.bind(BaseApiClient);
+const postForm = BaseApiClient.postForm.bind(BaseApiClient);
+const BaseAPI = BaseApiClient;
 
 export { BaseAPI, get, post, put, patch, del, postForm };
 export default BaseAPI;

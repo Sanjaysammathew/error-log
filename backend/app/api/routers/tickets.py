@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Path, Query, status
 
 from app.api.dependency.dependencies import get_ticket_service, require_roles
 from app.models.enums import TicketStatus, UserRole
@@ -30,7 +30,7 @@ async def create_ticket(
 
 @router.get("/my", response_model=TicketListResponse)
 async def get_my_tickets(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=2_147_483_647),
     size: int = Query(10, ge=1, le=100),
     overdue: bool = Query(False),
     ticket_status: TicketStatus | None = Query(default=None, alias="status"),
@@ -55,7 +55,7 @@ async def get_unread_ticket_count(
 
 @router.get("", response_model=TicketListResponse)
 async def get_all_tickets(
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=2_147_483_647),
     size: int = Query(10, ge=1, le=100),
     ticket_status: TicketStatus | None = Query(default=None, alias="status"),
     creator_active: bool | None = Query(default=None),
@@ -76,7 +76,7 @@ async def get_all_tickets(
 
 @router.post("/{ticket_id}/seen", status_code=status.HTTP_204_NO_CONTENT)
 async def mark_ticket_seen(
-    ticket_id: int,
+    ticket_id: int = Path(..., ge=1, le=2_147_483_647),
     ticket_service: TicketService = Depends(get_ticket_service),
     current_user: user = Depends(
         require_roles(UserRole.ADMIN, UserRole.EMPLOYEE)
@@ -88,7 +88,7 @@ async def mark_ticket_seen(
 
 @router.get("/{ticket_id}", response_model=TicketResponse)
 async def get_ticket_by_id(
-    ticket_id: int,
+    ticket_id: int = Path(..., ge=1, le=2_147_483_647),
     ticket_service: TicketService = Depends(get_ticket_service),
     current_user: user = Depends(
         require_roles(UserRole.ADMIN, UserRole.EMPLOYEE)
@@ -107,8 +107,8 @@ async def get_ticket_by_id(
 
 @router.patch("/{ticket_id}", response_model=TicketResponse)
 async def update_ticket(
-    ticket_id: int,
     ticket_data: TicketUpdate,
+    ticket_id: int = Path(..., ge=1, le=2_147_483_647),
     ticket_service: TicketService = Depends(get_ticket_service),
     current_user: user = Depends(require_roles(UserRole.ADMIN)),
 ) -> TicketResponse:
@@ -120,8 +120,8 @@ async def update_ticket(
 
 @router.patch("/my/{ticket_id}", response_model=TicketResponse)
 async def update_my_ticket(
-    ticket_id: int,
     data: EmployeeTicketUpdate,
+    ticket_id: int = Path(..., ge=1, le=2_147_483_647),
     current_user: user = Depends(require_roles(UserRole.EMPLOYEE)),
     service: TicketService = Depends(get_ticket_service),
 ) -> TicketResponse:
@@ -130,8 +130,8 @@ async def update_my_ticket(
 
 @router.patch("/{ticket_id}/status", response_model=TicketResponse)
 async def update_ticket_status(
-    ticket_id: int,
     update_data: TicketUpdateStatus,
+    ticket_id: int = Path(..., ge=1, le=2_147_483_647),
     ticket_service: TicketService = Depends(get_ticket_service),
     current_user: user = Depends(require_roles(UserRole.ADMIN)),
 ) -> TicketResponse:
@@ -143,8 +143,8 @@ async def update_ticket_status(
 
 @router.post("/{ticket_id}/extend-due-date", response_model=TicketResponse)
 async def extend_due_date(
-    ticket_id: int,
     data: ExtendDueDate,
+    ticket_id: int = Path(..., ge=1, le=2_147_483_647),
     ticket_service: TicketService = Depends(get_ticket_service),
     current_user: user = Depends(require_roles(UserRole.ADMIN)),
 ) -> TicketResponse:

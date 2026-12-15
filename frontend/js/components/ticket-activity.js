@@ -1,4 +1,5 @@
-export function unreadActivityLabel(ticket) {
+export class TicketActivityComponent {
+  static unreadActivityLabel(ticket) {
   const activityBy = ticket.last_activity_by;
   const actor = activityBy?.role === "admin"
     ? "Admin"
@@ -19,4 +20,6 @@ export function unreadActivityLabel(ticket) {
     return `Status changed by ${activityBy?.role === "admin" ? "Admin" : actor}`;
   }
   return `Updated by ${actor}`;
+  }
 }
+export const unreadActivityLabel = TicketActivityComponent.unreadActivityLabel.bind(TicketActivityComponent);

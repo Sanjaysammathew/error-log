@@ -66,12 +66,12 @@ function setupValidation() {
   initValidation(
     loginForm,
     {
-      username: { required: true, minlength: 3 },
-      password: { required: true, minlength: 8 },
+      username: { required: true, containsLetter: true },
+      password: { required: true },
     },
     {
-      username: { required: "Username or email is required.", minlength: "Enter at least 3 characters." },
-      password: { required: "Password is required.", minlength: "Enter at least 8 characters." },
+      username: { required: "Username or email is required.", containsLetter: "Enter at least one letter." },
+      password: { required: "Password is required." },
     },
     handleLogin,
   );
@@ -90,7 +90,13 @@ function showSessionExpiredMessage() {
   );
 }
 
-setupPasswordToggle();
-setupValidation();
-showSessionExpiredMessage();
-redirectAuthenticatedUser();
+class LandingPage {
+  static initialize() {
+    setupPasswordToggle();
+    setupValidation();
+    showSessionExpiredMessage();
+    redirectAuthenticatedUser();
+  }
+}
+
+LandingPage.initialize();

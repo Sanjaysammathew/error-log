@@ -172,7 +172,8 @@ async function toggleUser(id) {
   }
 }
 
-async function init() {
+class AdminUsersPage {
+  static async init() {
   const currentUser = await requireRole("admin");
   if (!currentUser) return;
   renderNavbar("#navbar", currentUser);
@@ -187,8 +188,8 @@ async function init() {
     {
       username: { required: true, usernameFormat: true },
       email: { required: true, email: true, maxlength: 100 },
-      department: { maxlength: 100 },
-      password: { required: true, minlength: 8, maxlength: 128 },
+      department: { departmentFormat: true },
+      password: { required: true, passwordFormat: true },
       confirm_password: { required: true, equalTo: "#new-password" },
     },
     {
@@ -197,8 +198,8 @@ async function init() {
         usernameFormat: "Use 3–50 characters: start with a letter, then use letters, numbers, periods, underscores, or spaces.",
       },
       email: { required: "Email is required.", email: "Enter a valid email address.", maxlength: "Email cannot exceed 100 characters" },
-      department: { maxlength: "Department cannot exceed 100 characters." },
-      password: { required: "Password is required.", minlength: "Enter at least 8 characters." },
+      department: { departmentFormat: "Enter a valid department." },
+      password: { required: "Password is required.", passwordFormat: "Use 8–128 characters with at least 1 letter and 1 number." },
       confirm_password: { required: "Please confirm the password.", equalTo: "Passwords must match." },
     },
     addEmployee,
@@ -208,8 +209,8 @@ async function init() {
     {
       username: { required: true, usernameFormat: true },
       email: { required: true, email: true, maxlength: 100 },
-      department: { maxlength: 100 },
-      password: { minlength: 8, maxlength: 128 },
+      department: { departmentFormat: true },
+      password: { passwordFormat: true },
     },
     {
       username: {
@@ -217,12 +218,13 @@ async function init() {
         usernameFormat: "Use 3–50 characters: start with a letter, then use letters, numbers, periods, underscores, or spaces.",
       },
       email: { required: "Email is required.", email: "Enter a valid email address.", maxlength: "Email cannot exceed 100 characters" },
-      department: { maxlength: "Department cannot exceed 100 characters." },
-      password: { minlength: "Enter at least 8 characters." },
+      department: { departmentFormat: "Enter a valid department." },
+      password: { passwordFormat: "Use 8–128 characters with at least 1 letter and 1 number." },
     },
     saveUser,
   );
   await loadUsers();
+  }
 }
 
-init();
+AdminUsersPage.init();

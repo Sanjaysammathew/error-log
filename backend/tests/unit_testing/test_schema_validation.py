@@ -74,7 +74,7 @@ def test_ticket_update_rejects_explicit_null(field):
 
 
 def test_ticket_create_does_not_accept_due_date_input():
-    ticket = TicketCreate(title="Automatic due date")
+    ticket = TicketCreate(title="Automatic due date", description="A valid ticket description")
     assert "due_date" not in TicketCreate.model_fields
 
 

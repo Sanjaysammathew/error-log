@@ -11,7 +11,7 @@ from pydantic import (
 
 from app.models.enums import TicketPriority, TicketStatus, UserRole
 from app.schemas.userSchema import UserResponse
-from app.schemas.validators import validate_text_has_alphanumeric, validate_title
+from app.schemas.validators import validate_description, validate_title
 
 
 class TicketActivityUser(BaseModel):
@@ -30,7 +30,6 @@ class TicketBase(BaseModel):
         Specialized ticket schemas extend this common representation.
     """
     title: str = Field(..., min_length=3, max_length=100)
-    description: str | None = Field(default=None, max_length=255)
     priority: TicketPriority = TicketPriority.MEDIUM
 
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -38,25 +37,22 @@ class TicketBase(BaseModel):
     @field_validator("title")
     @classmethod
     def title_must_contain_a_letter(cls, value: str) -> str:
-        validate_title(value)
-        return value
-
-    @field_validator("description")
-    @classmethod
-    def description_must_contain_a_letter_or_number(
-        cls, value: str | None
-    ) -> str | None:
-        return validate_text_has_alphanumeric(value, "Description")
-
+        return validate_title(value)
 
 class TicketCreate(TicketBase):
     """Validate the information supplied when opening a ticket."""
+    description: str = Field(..., min_length=10, max_length=255)
+
+    @field_validator("description")
+    @classmethod
+    def valid_description(cls, value: str) -> str:
+        return validate_description(value)
 
 class TicketUpdate(BaseModel):
     """Validate editable ticket fields."""
 
     title: str | None = Field(default=None, min_length=3, max_length=100)
-    description: str | None = Field(default=None, max_length=255)
+    description: str | None = Field(default=None, min_length=10, max_length=255)
     priority: TicketPriority | None = None
 
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -71,7 +67,7 @@ class TicketUpdate(BaseModel):
     def description_must_contain_a_letter_or_number(
         cls, value: str | None
     ) -> str | None:
-        return validate_text_has_alphanumeric(value, "Description")
+        return validate_description(value)
 
     @model_validator(mode="after")
     def reject_null_non_nullable_fields(self) -> "TicketUpdate":
@@ -84,7 +80,7 @@ class TicketUpdate(BaseModel):
 class EmployeeTicketUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     title: str | None = Field(default=None, min_length=3, max_length=100)
-    description: str | None = Field(default=None, max_length=255)
+    description: str | None = Field(default=None, min_length=10, max_length=255)
 
     @field_validator("title")
     @classmethod
@@ -96,7 +92,7 @@ class EmployeeTicketUpdate(BaseModel):
     def description_must_contain_a_letter_or_number(
         cls, value: str | None
     ) -> str | None:
-        return validate_text_has_alphanumeric(value, "Description")
+        return validate_description(value)
 
     @model_validator(mode="after")
     def reject_null_title(self) -> "EmployeeTicketUpdate":
@@ -116,14 +112,24 @@ class ExtendDueDate(BaseModel):
     extra_days: int = Field(..., strict=True, ge=1, le=30)
     reason: str = Field(..., min_length=5, max_length=2000)
 
+    @field_validator("reason")
+    @classmethod
+    def reason_has_letters(cls, value: str) -> str:
+        if sum(c.isalpha() for c in value) < 3:
+            raise ValueError("Reason must contain at least 3 letters.")
+        return value
 
-class TicketResponse(TicketBase):
+
+class TicketResponse(BaseModel):
     """Define the ticket information returned by the API.
 
         The schema presents ticket details in a consistent response shape.
     """
     id: int
     ticket_number: str
+    title: str
+    description: str | None = None
+    priority: TicketPriority
     status: TicketStatus
     created_by_id: int
     assigned_admin_id: int

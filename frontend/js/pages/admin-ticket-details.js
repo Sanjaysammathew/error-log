@@ -342,7 +342,8 @@ async function reloadAll() {
   }
 }
 
-async function init() {
+class AdminTicketDetailsPage {
+  static async init() {
   const user = await requireRole("admin");
   if (!user) return;
   state.user = user;
@@ -356,7 +357,7 @@ async function init() {
     "#edit-ticket-form",
     {
       title: { required: true, minlength: 3, maxlength: 100, containsLetter: true },
-      description: { maxlength: 255, containsAlphanumeric: true },
+      description: { required: true, descriptionFormat: true },
     },
     {
       title: {
@@ -366,8 +367,7 @@ async function init() {
         containsLetter: "Title must contain at least one letter.",
       },
       description: {
-        maxlength: "Description cannot exceed 255 characters.",
-        containsAlphanumeric: "Description must contain at least one letter or number.",
+        required: "Description is required.", descriptionFormat: "Use 10–255 characters with at least 3 letters.",
       },
     },
     saveTicket,
@@ -380,6 +380,7 @@ async function init() {
         required: true,
         minlength: 5,
         maxlength: 2000,
+        containsThreeLetters: true,
       },
     },
     {
@@ -393,6 +394,7 @@ async function init() {
         required: "A reason is required.",
         minlength: "Enter at least 5 characters.",
         maxlength: "Reason cannot exceed 2000 characters.",
+        containsThreeLetters: "Reason must contain at least 3 letters.",
       },
     },
     extendDueDate,
@@ -421,6 +423,7 @@ async function init() {
   updateRemarkCount();
   await reloadAll();
   if (state.ticket) await markTicketSeen();
+  }
 }
 
-init();
+AdminTicketDetailsPage.init();

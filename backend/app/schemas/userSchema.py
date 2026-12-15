@@ -10,7 +10,7 @@ from pydantic import (
 )
 
 from app.models.enums import UserRole
-from app.schemas.validators import validate_username
+from app.schemas.validators import validate_department, validate_password, validate_username
 
 
 class UserBase(BaseModel):
@@ -32,6 +32,11 @@ class UserBase(BaseModel):
     def validate_username_format(cls, value: str) -> str:
         return validate_username(value)
 
+    @field_validator("department")
+    @classmethod
+    def validate_department_format(cls, value: str | None) -> str | None:
+        return validate_department(value)
+
 
 class UserCreate(UserBase):
     """Validate the details required to create a user account.
@@ -39,6 +44,11 @@ class UserCreate(UserBase):
         The schema contains the account fields accepted from administrators.
     """
     password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def validate_new_password(cls, value: str) -> str:
+        return validate_password(value)
 
 
 class UserUpdate(BaseModel):
@@ -62,6 +72,16 @@ class UserUpdate(BaseModel):
     @classmethod
     def validate_username_format(cls, value: str | None) -> str | None:
         return validate_username(value) if value is not None else value
+
+    @field_validator("department")
+    @classmethod
+    def validate_department_format(cls, value: str | None) -> str | None:
+        return validate_department(value)
+
+    @field_validator("password")
+    @classmethod
+    def validate_new_password(cls, value: str | None) -> str | None:
+        return validate_password(value)
 
     @model_validator(mode="after")
     def reject_null_non_nullable_fields(self) -> "UserUpdate":

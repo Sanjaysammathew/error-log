@@ -4,26 +4,27 @@ import { confirmAction } from "./utils.js";
 const TOKEN_KEY = "errorlog_access_token";
 let currentUser;
 
-export function saveToken(token) {
+export class AuthSession {
+  static saveToken(token) {
   sessionStorage.setItem(TOKEN_KEY, token);
 }
 
-export function getToken() {
+  static getToken() {
   return sessionStorage.getItem(TOKEN_KEY);
 }
 
-export function clearSession() {
+  static clearSession() {
   sessionStorage.removeItem(TOKEN_KEY);
   currentUser = undefined;
 }
 
-export async function getCurrentUser() {
+  static async getCurrentUser() {
   if (currentUser) return currentUser;
   currentUser = await get("/auth/me");
   return currentUser;
 }
 
-export async function requireRole(role) {
+  static async requireRole(role) {
   if (!getToken()) {
     clearSession();
     window.location.href = "/index.html";
@@ -47,7 +48,7 @@ export async function requireRole(role) {
   }
 }
 
-export async function logout() {
+  static async logout() {
   const confirmed = await confirmAction({
     title: "Log out?",
     text: "You will need to log in again to continue.",
@@ -60,10 +61,18 @@ export async function logout() {
   }
 }
 
-export function redirectByRole(user) {
+  static redirectByRole(user) {
   if (user?.role === "admin") {
     window.location.href = "/admin/tickets.html";
   } else if (user?.role === "employee") {
     window.location.href = "/employee/tickets.html";
   }
+  }
 }
+export const saveToken = AuthSession.saveToken.bind(AuthSession);
+export const getToken = AuthSession.getToken.bind(AuthSession);
+export const clearSession = AuthSession.clearSession.bind(AuthSession);
+export const getCurrentUser = AuthSession.getCurrentUser.bind(AuthSession);
+export const requireRole = AuthSession.requireRole.bind(AuthSession);
+export const logout = AuthSession.logout.bind(AuthSession);
+export const redirectByRole = AuthSession.redirectByRole.bind(AuthSession);

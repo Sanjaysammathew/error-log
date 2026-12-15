@@ -1,5 +1,6 @@
 def validate_username(value: str) -> str:
-    if not value or not value[0].isalpha():
+    value = value.strip()
+    if len(value) < 3 or len(value) > 50 or not value or not value[0].isalpha():
         raise ValueError("Username must start with a letter.")
     if any(
         not (
@@ -12,12 +13,34 @@ def validate_username(value: str) -> str:
         raise ValueError(
             "Username may contain only letters, numbers, dots, underscores, and spaces."
         )
+    if any(a in "._ " and b in "._ " for a, b in zip(value, value[1:])):
+        raise ValueError("Username cannot contain two symbols in a row.")
     return value
 
 
 def validate_title(value: str | None) -> str | None:
-    if value is not None and not any(character.isalpha() for character in value):
-        raise ValueError("Title must contain at least one letter.")
+    if value is not None:
+        if not any(character.isalpha() for character in value):
+            raise ValueError("Title must contain at least one letter.")
+        return value[:1].upper() + value[1:]
+    return value
+
+def validate_description(value: str | None) -> str | None:
+    if value is None or len(value) < 10 or sum(c.isalpha() for c in value) < 3:
+        raise ValueError("Description must be 10–255 characters and contain at least 3 letters.")
+    return value
+
+def validate_department(value: str | None) -> str | None:
+    if value is None or value == "": return value
+    if len(value) < 2 or len(value) > 100 or sum(c.isalpha() for c in value) < 2:
+        raise ValueError("Department must be 2–100 characters and contain at least 2 letters.")
+    if not all(c.isalnum() or c in " &-" for c in value):
+        raise ValueError("Department may contain only letters, numbers, spaces, & and hyphens.")
+    return value
+
+def validate_password(value: str | None) -> str | None:
+    if value is not None and (not any(c.isalpha() for c in value) or not any(c.isdigit() for c in value)):
+        raise ValueError("Password must contain at least one letter and one number.")
     return value
 
 
