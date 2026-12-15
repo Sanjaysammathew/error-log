@@ -17,14 +17,15 @@ class HistoryService:
         ticket_id: int | None = None,
     ) -> TicketHistoryListResponse:
         """Return one page of append-only ticket history."""
-        if ticket_id is not None and await self.ticket_repository.get_ticket_by_id(ticket_id) is None:
+        if (
+            ticket_id is not None
+            and await self.ticket_repository.get_ticket_by_id(ticket_id) is None
+        ):
             raise TicketNotFoundError
 
         offset = (page - 1) * size
-        items: list[TicketHistory] = (
-            await self.ticket_repository.get_history(ticket_id, offset, size)
+        items: list[TicketHistory] = await self.ticket_repository.get_history(
+            ticket_id, offset, size
         )
         total = await self.ticket_repository.count_history(ticket_id)
-        return TicketHistoryListResponse(
-            items=items, total=total, page=page, size=size
-        )
+        return TicketHistoryListResponse(items=items, total=total, page=page, size=size)

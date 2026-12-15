@@ -6,8 +6,9 @@ from sqlalchemy import URL
 class Settings(BaseSettings):
     """Define the application's configurable settings.
 
-        Values are loaded from the environment and provide development defaults.
+    Values are loaded from the environment and provide development defaults.
     """
+
     APP_NAME: str = "ErrorLog Management"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = False
@@ -42,13 +43,15 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins(self) -> list[str]:
-        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+        return [
+            origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()
+        ]
 
     @property
     def database_url(self) -> str:
         """Build the database connection URL from the configured settings.
 
-            The URL is used by the database engine during startup.
+        The URL is used by the database engine during startup.
         """
         return URL.create(
             drivername=self.DATABASE_DRIVER,

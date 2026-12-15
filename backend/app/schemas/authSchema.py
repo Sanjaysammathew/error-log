@@ -1,6 +1,7 @@
 
 from pydantic import BaseModel
 
+
 class Token(BaseModel):
     """Represent the access token returned after sign-in.
 

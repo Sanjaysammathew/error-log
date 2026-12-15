@@ -4,8 +4,8 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.exceptions.custom_exceptions import TicketNotFoundError
-from app.models.error_ticket import ErrorTickets
 from app.models.enums import TicketStatus, UserRole
+from app.models.error_ticket import ErrorTickets
 from app.models.ticket_remark import TicketRemark
 from app.models.user import user
 from app.repositories.interfaces.ticket_interface import TicketInterface

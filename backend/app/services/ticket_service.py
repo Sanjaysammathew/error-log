@@ -9,26 +9,26 @@ from app.exceptions.custom_exceptions import (
     TicketCreationError,
     TicketNotFoundError,
 )
-from app.models.error_ticket import ErrorTickets
 from app.models.enums import (
-    TicketStatus,
-    TicketPriority,
     TicketHistoryAction,
+    TicketPriority,
+    TicketStatus,
     UserRole,
 )
+from app.models.error_ticket import ErrorTickets
 from app.models.ticket_history import TicketHistory
 from app.models.ticket_remark import TicketRemark
 from app.models.user import user
 from app.repositories.interfaces.ticket_interface import TicketInterface
 from app.repositories.interfaces.user_interface import UserInterface
-from app.scripts.ticket_number import generate_ticket_number
 from app.schemas.error_ticketSchema import (
-    TicketCreate,
     EmployeeTicketUpdate,
+    ExtendDueDate,
+    TicketCreate,
     TicketListResponse,
     TicketUpdate,
-    ExtendDueDate,
 )
+from app.scripts.ticket_number import generate_ticket_number
 from app.services.email_service import EmailService
 from app.services.ticket_rules import (
     DUE_DATE_EXTENDABLE,
@@ -59,13 +59,9 @@ def _set_ticket_activity(
     ticket._has_unread = False
 
 
-def _set_unread_for_viewer(
-    ticket: ErrorTickets, user_id: int, role: UserRole
-) -> None:
+def _set_unread_for_viewer(ticket: ErrorTickets, user_id: int, role: UserRole) -> None:
     seen_at = (
-        ticket.admin_seen_at
-        if role == UserRole.ADMIN
-        else ticket.employee_seen_at
+        ticket.admin_seen_at if role == UserRole.ADMIN else ticket.employee_seen_at
     )
     activity_at = ticket.last_activity_at
     if activity_at.tzinfo is None:
@@ -134,7 +130,7 @@ def _history_value(value: object | None) -> str | None:
     if value is None:
         return None
     if hasattr(value, "value"):
-        return str(getattr(value, "value"))
+        return str(value.value)
     if isinstance(value, datetime):
         return value.isoformat()
     return str(value)
@@ -209,9 +205,7 @@ class TicketService:
                 ticket.ticket_number,
             )
         try:
-            await self.email_service.send_ticket_created_admin(
-                ticket, assigned_admin
-            )
+            await self.email_service.send_ticket_created_admin(ticket, assigned_admin)
         except Exception:
             logger.exception(
                 "Ticket %s was created, but the admin notification email failed",
@@ -220,8 +214,13 @@ class TicketService:
         return ticket
 
     async def get_my_tickets(
-        self, created_by_id: int, page: int, size: int, overdue: bool = False,
-        status: TicketStatus | None = None, ticket_number: str | None = None,
+        self,
+        created_by_id: int,
+        page: int,
+        size: int,
+        overdue: bool = False,
+        status: TicketStatus | None = None,
+        ticket_number: str | None = None,
     ) -> TicketListResponse:
         """Return one page of tickets created by the given employee."""
         offset = (page - 1) * size
@@ -233,9 +232,7 @@ class TicketService:
         )
         for ticket in items:
             _set_unread_for_viewer(ticket, created_by_id, UserRole.EMPLOYEE)
-        return TicketListResponse(
-            items=items, total=total, page=page, size=size
-        )
+        return TicketListResponse(items=items, total=total, page=page, size=size)
 
     async def get_all_tickets(
         self,
@@ -261,9 +258,7 @@ class TicketService:
         total = await self.ticket_repository.count_all_tickets(
             status, creator_active, overdue, ticket_number
         )
-        return TicketListResponse(
-            items=items, total=total, page=page, size=size
-        )
+        return TicketListResponse(items=items, total=total, page=page, size=size)
 
     async def get_ticket_by_id(
         self,
@@ -277,7 +272,9 @@ class TicketService:
             owner_id is not None and ticket.created_by_id != owner_id
         ):
             raise TicketNotFoundError
-        flags = await self.ticket_repository.latest_field_update_employee_flags([ticket.id])
+        flags = await self.ticket_repository.latest_field_update_employee_flags(
+            [ticket.id]
+        )
         ticket.last_edited_by_employee = flags.get(ticket.id, False)
         if current_user is not None:
             _set_unread_for_viewer(ticket, current_user.id, current_user.role)
@@ -288,14 +285,8 @@ class TicketService:
             current_user.id, current_user.role
         )
 
-    async def mark_ticket_seen(
-        self, ticket_id: int, current_user: user
-    ) -> None:
-        owner_id = (
-            current_user.id
-            if current_user.role == UserRole.EMPLOYEE
-            else None
-        )
+    async def mark_ticket_seen(self, ticket_id: int, current_user: user) -> None:
+        owner_id = current_user.id if current_user.role == UserRole.EMPLOYEE else None
         ticket = await self.get_ticket_by_id(ticket_id, owner_id)
         await self.ticket_repository.mark_ticket_seen(
             ticket.id, current_user.role, datetime.now(timezone.utc)
@@ -308,9 +299,7 @@ class TicketService:
         changed_by: user,
     ) -> ErrorTickets:
         """Update ticket fields permitted to administrators."""
-        ticket = await self.get_ticket_by_id(
-            ticket_id, current_user=changed_by
-        )
+        ticket = await self.get_ticket_by_id(ticket_id, current_user=changed_by)
         ensure_status(ticket, EDITABLE_BY_ADMIN, "edit ticket")
         changes = ticket_data.model_dump(exclude_unset=True)
         if not changes:
@@ -380,9 +369,7 @@ class TicketService:
         ):
             ticket.due_date = _calculate_due_date(ticket.priority, now)
             due_date_changed = True
-        _set_ticket_activity(
-            ticket, changed_by, ACTIVITY_STATUS_CHANGED, now
-        )
+        _set_ticket_activity(ticket, changed_by, ACTIVITY_STATUS_CHANGED, now)
         old_values = {"status": old_status}
         new_values = {"status": new_status}
         if due_date_changed:
@@ -394,12 +381,8 @@ class TicketService:
             old_values,
             new_values,
         )
-        updated_ticket = await self.ticket_repository.save_ticket(
-            ticket, history_rows
-        )
-        _set_unread_for_viewer(
-            updated_ticket, changed_by.id, changed_by.role
-        )
+        updated_ticket = await self.ticket_repository.save_ticket(ticket, history_rows)
+        _set_unread_for_viewer(updated_ticket, changed_by.id, changed_by.role)
 
         if (
             new_status in {TicketStatus.RESOLVED, TicketStatus.CLOSED}
@@ -422,9 +405,7 @@ class TicketService:
     async def extend_due_date(
         self, ticket_id: int, data: ExtendDueDate, current_user: user
     ) -> ErrorTickets:
-        ticket = await self.ticket_repository.get_ticket_by_id_for_update(
-            ticket_id
-        )
+        ticket = await self.ticket_repository.get_ticket_by_id_for_update(ticket_id)
         if ticket is None:
             raise TicketNotFoundError
         ensure_status(ticket, DUE_DATE_EXTENDABLE, "extend due date")
@@ -473,11 +454,14 @@ class TicketService:
             ticket=ticket,
             user=current_user,
         )
-        await self.ticket_repository.extend_ticket_due_date(ticket, history_rows, remark)
+        await self.ticket_repository.extend_ticket_due_date(
+            ticket, history_rows, remark
+        )
         if ticket.created_by is not None and ticket.created_by.is_active:
             try:
                 await self.email_service.send_due_date_extended(ticket)
             except Exception:
-                logger.exception("Ticket %s due date notification failed", ticket.ticket_number)
+                logger.exception(
+                    "Ticket %s due date notification failed", ticket.ticket_number
+                )
         return ticket
-

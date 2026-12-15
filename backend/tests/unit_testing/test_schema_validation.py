@@ -1,5 +1,3 @@
-from datetime import datetime, timedelta, timezone
-
 import pytest
 from pydantic import ValidationError
 
@@ -46,6 +44,7 @@ def test_usernames_reject_invalid_format(username):
             password="password123",
         )
 
+
 @pytest.mark.parametrize("username", ["1employee", "bad-name"])
 def test_user_update_rejects_invalid_username_format(username):
     with pytest.raises(ValidationError):
@@ -62,9 +61,12 @@ def test_username_accepts_allowed_characters_and_case_variants():
 
 
 def test_username_accepts_one_character():
-    assert UserCreate(
-        username="a", email="employee@example.com", password="password1"
-    ).username == "a"
+    assert (
+        UserCreate(
+            username="a", email="employee@example.com", password="password1"
+        ).username
+        == "a"
+    )
 
 
 @pytest.mark.parametrize("password", ["short1", "a" * 16 + "1"])
@@ -88,7 +90,10 @@ def test_ticket_update_rejects_explicit_null(field):
 
 
 def test_ticket_create_does_not_accept_due_date_input():
-    ticket = TicketCreate(title="Automatic due date", description="A valid ticket description")
+    TicketCreate(
+        title="Automatic due date",
+        description="A valid ticket description",
+    )
     assert "due_date" not in TicketCreate.model_fields
 
 
@@ -157,9 +162,10 @@ def test_due_date_extension_requires_whole_days_between_one_and_thirty(
 
 @pytest.mark.parametrize("extra_days", [1, 30])
 def test_due_date_extension_accepts_range_boundaries(extra_days):
-    assert ExtendDueDate(
-        extra_days=extra_days, reason="More time needed"
-    ).extra_days == extra_days
+    assert (
+        ExtendDueDate(extra_days=extra_days, reason="More time needed").extra_days
+        == extra_days
+    )
 
 
 def test_remark_strips_and_enforces_length():

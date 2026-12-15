@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
 from app.models.enums import UserRole
 from app.schemas.validators import validate_text_has_alphanumeric
 

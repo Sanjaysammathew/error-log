@@ -5,12 +5,12 @@ import aiofiles
 from fastapi import UploadFile
 from PIL import Image, UnidentifiedImageError
 
+from app.core.config import settings
 from app.exceptions.custom_exceptions import (
     ImageStorageError,
     ImageTooLargeError,
     InvalidImageError,
 )
-from app.core.config import settings
 
 MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024
 ALLOWED_IMAGE_TYPES = {

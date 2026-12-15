@@ -21,16 +21,16 @@ async def upload_ticket_image(
     ticket_id: int,
     file: UploadFile = File(...),
     image_service: TicketImageService = Depends(get_ticket_image_service),
-    current_user: user = Depends(
-        require_roles(UserRole.EMPLOYEE)
-    ),
+    current_user: user = Depends(require_roles(UserRole.EMPLOYEE)),
 ) -> TicketResponse:
     """Upload an image file and associate it with the specified ticket.
 
-        The authenticated user's access to the ticket is checked before storage.
-        Return the image metadata, such as its ID and stored location.
+    The authenticated user's access to the ticket is checked before storage.
+    Return the image metadata, such as its ID and stored location.
     """
-    return await image_service.upload_image(ticket_id, file, current_user, current_user.id)
+    return await image_service.upload_image(
+        ticket_id, file, current_user, current_user.id
+    )
 
 
 @router.delete(

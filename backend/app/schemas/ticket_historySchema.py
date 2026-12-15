@@ -2,8 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
-from app.models.enums import TicketHistoryAction
-from app.models.enums import UserRole
+from app.models.enums import TicketHistoryAction, UserRole
 
 
 class HistoryUser(BaseModel):

@@ -193,7 +193,9 @@ def test_remark_rules(client, employee_headers, admin_headers):
         if item["action"] == "remark_added"
     ]
     assert len(remark_rows) == 2
-    assert remark_rows[0]["new_value"] == "Employee update"
+    # Ticket history is returned newest-first, so the employee's remark is
+    # the second entry after the administrator's later remark.
+    assert remark_rows[-1]["new_value"] == "Employee update"
 
 
 def test_history_previous_and_new_status_values(
@@ -335,7 +337,9 @@ def test_closed_ticket_cannot_be_modified_or_commented(
     )
 
     for response, action in zip(
-        (update, remark, image), ("edit ticket", "add remark", "upload image")
+        (update, remark, image),
+        ("edit ticket", "add remark", "upload image"),
+        strict=True,
     ):
         assert response.status_code == 409
         assert response.json()["detail"] == (

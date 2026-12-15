@@ -12,8 +12,8 @@ from app.database.base import Base
 # Import every model so its table is registered in Base.metadata for autogenerate.
 from app.models import (  # noqa: F401
     error_ticket,
-    ticket_remark,
     ticket_history,
+    ticket_remark,
     user,
 )
 

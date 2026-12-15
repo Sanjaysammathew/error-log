@@ -8,8 +8,8 @@ from app.database.base import Base
 from app.models.enums import TicketPriority, TicketStatus
 
 if TYPE_CHECKING:
-    from app.models.ticket_remark import TicketRemark
     from app.models.ticket_history import TicketHistory
+    from app.models.ticket_remark import TicketRemark
     from app.models.user import user
 
 

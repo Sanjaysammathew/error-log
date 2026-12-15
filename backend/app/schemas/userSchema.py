@@ -10,7 +10,11 @@ from pydantic import (
 )
 
 from app.models.enums import UserRole
-from app.schemas.validators import validate_department, validate_password, validate_username
+from app.schemas.validators import (
+    validate_department,
+    validate_password,
+    validate_username,
+)
 
 
 class UserBase(BaseModel):

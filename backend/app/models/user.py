@@ -1,5 +1,4 @@
-from datetime import datetime
-from datetime import timezone
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, Enum, Index, String, func, text
@@ -10,8 +9,8 @@ from app.models.enums import UserRole
 
 if TYPE_CHECKING:
     from app.models.error_ticket import ErrorTickets
-    from app.models.ticket_remark import TicketRemark
     from app.models.ticket_history import TicketHistory
+    from app.models.ticket_remark import TicketRemark
 
 
 class user(Base):

@@ -1,8 +1,8 @@
 """Track latest ticket activity and role-level read timestamps."""
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = "20261214_0003"
 down_revision = "20261211_0002"

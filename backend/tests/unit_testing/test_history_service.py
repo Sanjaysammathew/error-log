@@ -5,10 +5,9 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.exceptions.custom_exceptions import TicketNotFoundError
-from app.models.enums import TicketHistoryAction
+from app.models.enums import TicketHistoryAction, UserRole
 from app.models.ticket_history import TicketHistory
 from app.models.user import user
-from app.models.enums import UserRole
 from app.repositories.interfaces.ticket_interface import TicketInterface
 from app.services.history_service import HistoryService
 from app.services.ticket_service import build_history_rows

@@ -6,14 +6,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.exceptions.custom_exceptions import (
+    InvalidTicketDataError,
     TicketConflictError,
     TicketCreationError,
-    InvalidTicketDataError,
 )
-from app.models.error_ticket import ErrorTickets
 from app.models.enums import TicketHistoryAction, TicketStatus, UserRole
-from app.models.ticket_remark import TicketRemark
+from app.models.error_ticket import ErrorTickets
 from app.models.ticket_history import TicketHistory
+from app.models.ticket_remark import TicketRemark
 from app.models.user import user
 from app.repositories.interfaces.ticket_interface import TicketInterface
 
@@ -21,19 +21,20 @@ from app.repositories.interfaces.ticket_interface import TicketInterface
 class TicketRepository(TicketInterface):
     """Provide database access for ticket records.
 
-        The repository implements persistence operations used by services.
+    The repository implements persistence operations used by services.
     """
+
     def __init__(self, db: AsyncSession) -> None:
         """Initialize the ticket repository with its database session.
 
-            The session is used for the repository's persistence operations.
+        The session is used for the repository's persistence operations.
         """
         self.db = db
 
     async def create_ticket(self, new_ticket: ErrorTickets) -> ErrorTickets:
         """Create a support ticket and its initial workflow records.
 
-            The service prepares the ticket before the repository persists it.
+        The service prepares the ticket before the repository persists it.
         """
         self.db.add(new_ticket)
         try:
@@ -44,29 +45,45 @@ class TicketRepository(TicketInterface):
 
         return new_ticket
 
-    async def create_history(
-        self, history: TicketHistory
-    ) -> TicketHistory:
+    async def create_history(self, history: TicketHistory) -> TicketHistory:
         """Add one append-only history row to the transaction."""
         self.db.add(history)
         await self.db.flush()
         return history
 
     async def get_owned_tickets(
-        self, created_by_id: int, offset: int, limit: int, overdue: bool = False,
-        status: TicketStatus | None = None, ticket_number: str | None = None
+        self,
+        created_by_id: int,
+        offset: int,
+        limit: int,
+        overdue: bool = False,
+        status: TicketStatus | None = None,
+        ticket_number: str | None = None,
     ) -> list[ErrorTickets]:
         """Return one page of tickets created by a user."""
         filters = [ErrorTickets.created_by_id == created_by_id]
         if overdue:
-            filters.extend([ErrorTickets.due_date < func.now(), ErrorTickets.status.notin_([TicketStatus.RESOLVED, TicketStatus.CLOSED])])
+            filters.extend(
+                [
+                    ErrorTickets.due_date < func.now(),
+                    ErrorTickets.status.notin_(
+                        [TicketStatus.RESOLVED, TicketStatus.CLOSED]
+                    ),
+                ]
+            )
         if status is not None:
             filters.append(ErrorTickets.status == status)
         if ticket_number and ticket_number.strip():
-            filters.append(ErrorTickets.ticket_number.ilike(f"%{ticket_number.strip()}%"))
+            filters.append(
+                ErrorTickets.ticket_number.ilike(f"%{ticket_number.strip()}%")
+            )
         result = await self.db.execute(
             select(ErrorTickets)
-            .options(selectinload(ErrorTickets.created_by), selectinload(ErrorTickets.assigned_admin), selectinload(ErrorTickets.last_activity_by))
+            .options(
+                selectinload(ErrorTickets.created_by),
+                selectinload(ErrorTickets.assigned_admin),
+                selectinload(ErrorTickets.last_activity_by),
+            )
             .where(and_(*filters))
             .order_by(ErrorTickets.last_activity_at.desc(), ErrorTickets.id.desc())
             .offset(offset)
@@ -74,16 +91,32 @@ class TicketRepository(TicketInterface):
         )
         return list(result.scalars().all())
 
-    async def count_owned_tickets(self, created_by_id: int, overdue: bool = False,
-        status: TicketStatus | None = None, ticket_number: str | None = None) -> int:
+    async def count_owned_tickets(
+        self,
+        created_by_id: int,
+        overdue: bool = False,
+        status: TicketStatus | None = None,
+        ticket_number: str | None = None,
+    ) -> int:
         filters = [ErrorTickets.created_by_id == created_by_id]
         if overdue:
-            filters.extend([ErrorTickets.due_date < func.now(), ErrorTickets.status.notin_([TicketStatus.RESOLVED, TicketStatus.CLOSED])])
+            filters.extend(
+                [
+                    ErrorTickets.due_date < func.now(),
+                    ErrorTickets.status.notin_(
+                        [TicketStatus.RESOLVED, TicketStatus.CLOSED]
+                    ),
+                ]
+            )
         if status is not None:
             filters.append(ErrorTickets.status == status)
         if ticket_number and ticket_number.strip():
-            filters.append(ErrorTickets.ticket_number.ilike(f"%{ticket_number.strip()}%"))
-        result = await self.db.execute(select(func.count(ErrorTickets.id)).where(and_(*filters)))
+            filters.append(
+                ErrorTickets.ticket_number.ilike(f"%{ticket_number.strip()}%")
+            )
+        result = await self.db.execute(
+            select(func.count(ErrorTickets.id)).where(and_(*filters))
+        )
         return result.scalar_one()
 
     async def count_unread_tickets(self, user_id: int, role: UserRole) -> int:
@@ -146,9 +179,16 @@ class TicketRepository(TicketInterface):
         if status is not None:
             query = query.where(ErrorTickets.status == status)
         if overdue:
-            query = query.where(ErrorTickets.due_date < func.now(), ErrorTickets.status.notin_([TicketStatus.RESOLVED, TicketStatus.CLOSED]))
+            query = query.where(
+                ErrorTickets.due_date < func.now(),
+                ErrorTickets.status.notin_(
+                    [TicketStatus.RESOLVED, TicketStatus.CLOSED]
+                ),
+            )
         if ticket_number and ticket_number.strip():
-            query = query.where(ErrorTickets.ticket_number.ilike(f"%{ticket_number.strip()}%"))
+            query = query.where(
+                ErrorTickets.ticket_number.ilike(f"%{ticket_number.strip()}%")
+            )
         result = await self.db.execute(
             query.order_by(ErrorTickets.last_activity_at.desc(), ErrorTickets.id.desc())
             .offset(offset)
@@ -171,18 +211,33 @@ class TicketRepository(TicketInterface):
         if status is not None:
             query = query.where(ErrorTickets.status == status)
         if overdue:
-            query = query.where(ErrorTickets.due_date < func.now(), ErrorTickets.status.notin_([TicketStatus.RESOLVED, TicketStatus.CLOSED]))
+            query = query.where(
+                ErrorTickets.due_date < func.now(),
+                ErrorTickets.status.notin_(
+                    [TicketStatus.RESOLVED, TicketStatus.CLOSED]
+                ),
+            )
         if ticket_number and ticket_number.strip():
-            query = query.where(ErrorTickets.ticket_number.ilike(f"%{ticket_number.strip()}%"))
+            query = query.where(
+                ErrorTickets.ticket_number.ilike(f"%{ticket_number.strip()}%")
+            )
         result = await self.db.execute(query)
         return result.scalar_one()
 
-    async def latest_field_update_employee_flags(self, ticket_ids: list[int]) -> dict[int, bool]:
+    async def latest_field_update_employee_flags(
+        self, ticket_ids: list[int]
+    ) -> dict[int, bool]:
         if not ticket_ids:
             return {}
         latest = (
-            select(TicketHistory.ticket_id.label("ticket_id"), func.max(TicketHistory.id).label("history_id"))
-            .where(TicketHistory.ticket_id.in_(ticket_ids), TicketHistory.action == TicketHistoryAction.FIELD_UPDATED)
+            select(
+                TicketHistory.ticket_id.label("ticket_id"),
+                func.max(TicketHistory.id).label("history_id"),
+            )
+            .where(
+                TicketHistory.ticket_id.in_(ticket_ids),
+                TicketHistory.action == TicketHistoryAction.FIELD_UPDATED,
+            )
             .group_by(TicketHistory.ticket_id)
             .subquery()
         )
@@ -191,13 +246,15 @@ class TicketRepository(TicketInterface):
             .join(latest, TicketHistory.id == latest.c.history_id)
             .join(user, TicketHistory.changed_by_id == user.id)
         )
-        flags = {ticket_id: role == UserRole.EMPLOYEE for ticket_id, role in result.all()}
+        flags = {
+            ticket_id: role == UserRole.EMPLOYEE for ticket_id, role in result.all()
+        }
         return {ticket_id: flags.get(ticket_id, False) for ticket_id in ticket_ids}
 
     async def get_ticket_by_id(self, ticket_id: int) -> ErrorTickets | None:
         """Find a support ticket by its identifier.
 
-            The service checks whether the current user may view it.
+        The service checks whether the current user may view it.
         """
         result = await self.db.execute(
             select(ErrorTickets)
@@ -210,9 +267,7 @@ class TicketRepository(TicketInterface):
         )
         return result.scalar_one_or_none()
 
-    async def get_ticket_by_id_for_update(
-        self, ticket_id: int
-    ) -> ErrorTickets | None:
+    async def get_ticket_by_id_for_update(self, ticket_id: int) -> ErrorTickets | None:
         result = await self.db.execute(
             select(ErrorTickets)
             .options(
@@ -267,7 +322,7 @@ class TicketRepository(TicketInterface):
     async def commit(self) -> None:
         """Persist the pending database changes.
 
-            The operation finalizes the current transaction.
+        The operation finalizes the current transaction.
         """
         try:
             await self.db.commit()

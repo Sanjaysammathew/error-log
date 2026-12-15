@@ -4,20 +4,21 @@ from fastapi import UploadFile
 
 from app.exceptions.custom_exceptions import TicketConflictError
 from app.models.enums import TicketHistoryAction
+from app.models.error_ticket import ErrorTickets
 from app.models.ticket_history import TicketHistory
 from app.models.user import user
-from app.models.error_ticket import ErrorTickets
 from app.repositories.interfaces.ticket_interface import TicketInterface
 from app.scripts.file_handler import delete_image, save_image
-from app.services.ticket_service import TicketService
 from app.services.ticket_rules import EMPLOYEE_CAN_MODIFY, ensure_status
+from app.services.ticket_service import TicketService
 
 
 class TicketImageService:
     """Apply business rules for ticketimage operations.
 
-        The service coordinates validation and the required data access.
+    The service coordinates validation and the required data access.
     """
+
     def __init__(
         self,
         ticket_repository: TicketInterface,
@@ -25,7 +26,7 @@ class TicketImageService:
     ) -> None:
         """Initialize the ticketimage service with its collaborators.
 
-            These dependencies provide data access and related business services.
+        These dependencies provide data access and related business services.
         """
         self.ticket_repository = ticket_repository
         self.ticket_service = ticket_service
@@ -71,7 +72,9 @@ class TicketImageService:
         current_user: user,
     ) -> ErrorTickets:
         """Remove an employee-owned ticket image after its DB change commits."""
-        ticket = await self.ticket_service.get_ticket_by_id(ticket_id, current_user.id, current_user)
+        ticket = await self.ticket_service.get_ticket_by_id(
+            ticket_id, current_user.id, current_user
+        )
         ensure_status(ticket, EMPLOYEE_CAN_MODIFY, "delete image")
         if not ticket.image_path:
             return ticket
