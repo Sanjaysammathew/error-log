@@ -15,6 +15,14 @@ ErrorLog is a role-based error and issue management system. Employees report tec
 - Optional email notifications through Mailjet.
 - Request logging, centralized exception handling, validation, and migrations.
 
+## Ticket lifecycle
+
+1. An employee creates a ticket with a title, description, priority, due date, and optional image.
+2. An administrator reviews the ticket and updates its assignment, priority, or details.
+3. The ticket moves from `open` to `in_progress` while it is being investigated.
+4. The administrator marks the ticket `resolved`; it can then be moved to `closed`.
+5. Remarks, uploaded images, and field changes are recorded in the ticket activity history.
+
 ## Technology stack
 
 ### Backend
@@ -172,12 +180,4 @@ Generate a migration after a reviewed model change with:
 python -m alembic revision --autogenerate -m "describe the change"
 ```
 
-## Security and operations
-
-- Use HTTPS and a strong unique JWT secret outside local development.
-- Restrict `CORS_ORIGINS` to trusted origins.
-- Keep uploads, logs, and environment files out of source control.
-- Back up PostgreSQL and the uploads directory.
-- Use a separate database user with only required permissions.
-- Review ticket history when investigating changes.
 
