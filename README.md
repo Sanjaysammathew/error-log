@@ -1,4 +1,4 @@
-# ErrorLog
+# ErrorLog Management System
 
 ErrorLog is a role-based error and issue management system. Employees report technical problems as tickets, add supporting images and remarks, and follow progress. Administrators triage tickets, manage users, update status and priority, and review the complete activity history.
 
