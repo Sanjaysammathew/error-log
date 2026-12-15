@@ -131,8 +131,8 @@ async function saveUser() {
   const password = document.querySelector("#edit-password").value;
   const data = {};
 
-  if (username !== user.username) data.username = username;
-  if (email !== user.email) data.email = email;
+  if (username && username !== user.username) data.username = username;
+  if (email && email !== user.email) data.email = email;
   if (department !== (user.department || "")) data.department = department || null;
   if (password) data.password = password;
 
@@ -215,17 +215,16 @@ class AdminUsersPage {
   initValidation(
     "#edit-user-form",
     {
-      username: { required: true, minlength: 1, maxlength: 50, usernameFormat: true },
-      email: { required: true, email: true, maxlength: 100 },
+      username: { minlength: 1, maxlength: 50, usernameFormat: true },
+      email: { email: true, maxlength: 100 },
       department: { departmentFormat: true },
       password: { minlength: 8, maxlength: 15, passwordFormat: true },
     },
     {
       username: {
-        required: "Username is required.",
         usernameFormat: "Use 1–50 characters: start with a letter, then use letters, numbers, periods, underscores, or spaces.",
       },
-      email: { required: "Email is required.", email: "Enter a valid email address.", maxlength: "Email cannot exceed 100 characters" },
+      email: { email: "Enter a valid email address.", maxlength: "Email cannot exceed 100 characters" },
       department: { departmentFormat: "Enter a valid department." },
       password: { minlength: "Password must be at least 8 characters.", maxlength: "Password cannot exceed 15 characters.", passwordFormat: "Password must contain at least 1 letter and 1 number." },
     },
