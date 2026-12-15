@@ -5,9 +5,13 @@ export class TicketService {
     return BaseAPI.post("/tickets", data);
   }
 
-  static getMine(page, size, overdue = false, status = "") {
-    const params = { page, size, overdue };
-    if (status) params.status = status;
+  static getMine(page, size, filters = {}) {
+    const params = { page, size };
+    if (filters.status) params.status = filters.status;
+    if (filters.overdue !== undefined && filters.overdue !== null && filters.overdue !== "") {
+      params.overdue = filters.overdue;
+    }
+    if (filters.ticket_number) params.ticket_number = filters.ticket_number;
     return BaseAPI.get("/tickets/my", params);
   }
   static getAll(page, size, filters = {}) {
@@ -19,6 +23,7 @@ export class TicketService {
     if (filters.overdue !== undefined && filters.overdue !== null && filters.overdue !== "") {
       params.overdue = filters.overdue;
     }
+    if (filters.ticket_number) params.ticket_number = filters.ticket_number;
     return BaseAPI.get("/tickets", params);
   }
 

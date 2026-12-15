@@ -220,14 +220,17 @@ class TicketService:
         return ticket
 
     async def get_my_tickets(
-        self, created_by_id: int, page: int, size: int, overdue: bool = False, status: TicketStatus | None = None
+        self, created_by_id: int, page: int, size: int, overdue: bool = False,
+        status: TicketStatus | None = None, ticket_number: str | None = None,
     ) -> TicketListResponse:
         """Return one page of tickets created by the given employee."""
         offset = (page - 1) * size
         items = await self.ticket_repository.get_owned_tickets(
-            created_by_id, offset, size, overdue, status
+            created_by_id, offset, size, overdue, status, ticket_number
         )
-        total = await self.ticket_repository.count_owned_tickets(created_by_id, overdue, status)
+        total = await self.ticket_repository.count_owned_tickets(
+            created_by_id, overdue, status, ticket_number
+        )
         for ticket in items:
             _set_unread_for_viewer(ticket, created_by_id, UserRole.EMPLOYEE)
         return TicketListResponse(
@@ -242,11 +245,12 @@ class TicketService:
         status: TicketStatus | None = None,
         creator_active: bool | None = None,
         overdue: bool = False,
+        ticket_number: str | None = None,
     ) -> TicketListResponse:
         """Return one page of tickets, optionally filtered by status."""
         offset = (page - 1) * size
         items = await self.ticket_repository.get_all_tickets(
-            offset, size, status, creator_active, overdue
+            offset, size, status, creator_active, overdue, ticket_number
         )
         flags = await self.ticket_repository.latest_field_update_employee_flags(
             [ticket.id for ticket in items]
@@ -255,7 +259,7 @@ class TicketService:
             ticket.last_edited_by_employee = flags.get(ticket.id, False)
             _set_unread_for_viewer(ticket, current_user.id, current_user.role)
         total = await self.ticket_repository.count_all_tickets(
-            status, creator_active, overdue
+            status, creator_active, overdue, ticket_number
         )
         return TicketListResponse(
             items=items, total=total, page=page, size=size

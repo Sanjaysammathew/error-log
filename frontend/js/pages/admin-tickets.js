@@ -5,9 +5,10 @@ import { unreadActivityLabel } from "../components/ticket-activity.js";
 import { overdueBadge, priorityBadge, statusBadge } from "../components/badges.js";
 import { renderPagination } from "../components/pagination.js";
 import { PAGE_SIZE } from "../config.js";
-import { escapeHtml, formatDate, handleApiError, setTableLoading } from "../utils.js";
+import { escapeHtml, formatDate, handleApiError, notify, setTableLoading } from "../utils.js";
 
 const state = { page: 1, requestId: 0 };
+let searchDebounce;
 
 function renderTickets(response) {
   const visibleOpen = response.items.filter((ticket) => ["open", "in_progress"].includes(ticket.status)).length;
@@ -21,6 +22,9 @@ function renderTickets(response) {
   const list = document.querySelector("#ticket-list");
   const empty = document.querySelector("#ticket-empty");
   empty.classList.toggle("d-none", response.items.length > 0);
+  empty.querySelector("p").textContent = hasActiveFilters()
+    ? "No tickets match the selected filters."
+    : "No tickets match the selected filters.";
   const rows = document.createDocumentFragment();
 
   response.items.forEach((ticket) => {
@@ -66,6 +70,7 @@ async function loadTickets(showLoading = true) {
       status,
       creator_active: creatorValue === "" ? "" : creatorValue === "true",
       overdue,
+      ticket_number: document.querySelector("#ticket-search").value.trim(),
     });
     if (requestId !== state.requestId) return;
     renderTickets(response);
@@ -80,6 +85,20 @@ async function loadTickets(showLoading = true) {
   }
 }
 
+function hasActiveFilters() {
+  return Boolean(
+    document.querySelector("#ticket-search").value.trim()
+    || document.querySelector("#status-filter").value
+    || document.querySelector("#creator-filter").value
+    || document.querySelector("#overdue-filter").value
+  );
+}
+
+function reloadFromFilterChange() {
+  state.page = 1;
+  void loadTickets();
+}
+
 class AdminTicketsPage {
   static async init() {
   const user = await requireRole("admin");
@@ -87,9 +106,22 @@ class AdminTicketsPage {
   renderNavbar("#navbar", user);
   ["#status-filter", "#creator-filter", "#overdue-filter"].forEach((selector) => {
     document.querySelector(selector).addEventListener("change", () => {
-      state.page = 1;
-      loadTickets();
+      reloadFromFilterChange();
     });
+  });
+  document.querySelector("#ticket-search").addEventListener("input", () => {
+    window.clearTimeout(searchDebounce);
+    searchDebounce = window.setTimeout(reloadFromFilterChange, 400);
+  });
+  document.querySelector("#ticket-search").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      window.clearTimeout(searchDebounce);
+      reloadFromFilterChange();
+    }
+  });
+  document.querySelector("#clear-filters").addEventListener("click", () => {
+    document.querySelector("#ticket-search").value = "";
+    reloadFromFilterChange();
   });
   await loadTickets();
   window.setInterval(() => { void loadTickets(false); }, 30000);

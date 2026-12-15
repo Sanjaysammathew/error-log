@@ -58,14 +58,10 @@ export function renderNavbar(container, user) {
     ? currentPath.endsWith("/admin/tickets.html") || currentPath.endsWith("/admin/ticket-details.html")
     : currentPath.endsWith("/employee/tickets.html") || currentPath.endsWith("/employee/ticket-details.html");
   const usersActive = user?.role === "admin" && currentPath.endsWith("/admin/users.html");
-  const adminLinks = user?.role === "admin"
-    ? `<div class="d-flex align-items-center gap-3 me-auto ms-lg-4">
-        <a class="nav-link p-0${ticketsActive ? " active" : ""}" href="/admin/tickets.html"${ticketsActive ? ' aria-current="page"' : ""}>Tickets</a>
-        <a class="nav-link p-0${usersActive ? " active" : ""}" href="/admin/users.html"${usersActive ? ' aria-current="page"' : ""}>Users</a>
-      </div>`
-    : `<div class="d-flex align-items-center gap-3 me-auto ms-lg-4">
-        <a class="nav-link p-0${ticketsActive ? " active" : ""}" href="/employee/tickets.html"${ticketsActive ? ' aria-current="page"' : ""}>My tickets</a>
-      </div>`;
+  const navLinks = user?.role === "admin"
+    ? `<a class="nav-link${ticketsActive ? " active" : ""}" href="/admin/tickets.html"${ticketsActive ? ' aria-current="page"' : ""}>Tickets</a>
+        <a class="nav-link${usersActive ? " active" : ""}" href="/admin/users.html"${usersActive ? ' aria-current="page"' : ""}>Users</a>`
+    : `<a class="nav-link${ticketsActive ? " active" : ""}" href="/employee/tickets.html"${ticketsActive ? ' aria-current="page"' : ""}>My tickets</a>`;
   const ticketsUrl = user?.role === "admin"
     ? "/admin/tickets.html"
     : "/employee/tickets.html";
@@ -77,21 +73,39 @@ export function renderNavbar(container, user) {
           <i class="bi bi-activity" aria-hidden="true"></i>
           <span>ErrorLog</span>
         </a>
-        ${adminLinks}
-        <div class="d-flex align-items-center gap-2 ms-auto">
-          <a class="nav-link nav-unread-link d-flex align-items-center gap-2 p-0" href="${ticketsUrl}" aria-label="Unread tickets">
-            <i class="bi bi-bell" aria-hidden="true"></i>
-            <span class="d-none d-md-inline">Unread</span>
-            <span class="badge text-bg-danger d-none" id="navbar-unread-count" aria-live="polite">0</span>
-          </a>
-          <span class="text-white">${escapeHtml(user?.username || user?.email || "User")}</span>
-          <span class="badge role-badge">${escapeHtml(user?.role || "")}</span>
-          <button type="button" class="btn btn-outline-light btn-sm js-logout">Log out</button>
+        <a class="nav-link nav-unread-link d-flex align-items-center gap-2" href="${ticketsUrl}" aria-label="Unread tickets">
+          <i class="bi bi-bell" aria-hidden="true"></i>
+          <span class="d-none d-md-inline">Unread</span>
+          <span class="badge text-bg-danger d-none" id="navbar-unread-count" aria-live="polite">0</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#app-nav-menu" aria-controls="app-nav-menu" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="app-nav-menu">
+          <div class="navbar-nav app-nav-links">
+            ${navLinks}
+          </div>
+          <div class="navbar-account">
+            <div class="navbar-account-user">
+              <span class="navbar-username text-white">${escapeHtml(user?.username || user?.email || "User")}</span>
+              <span class="badge role-badge">${escapeHtml(user?.role || "")}</span>
+            </div>
+            <button type="button" class="btn btn-outline-light btn-sm js-logout">Log out</button>
+          </div>
         </div>
       </div>
     </nav>`;
 
   element.querySelector(".js-logout").addEventListener("click", logout);
+  const navMenu = element.querySelector("#app-nav-menu");
+  navMenu.querySelectorAll(".app-nav-links .nav-link").forEach((link) => {
+    link.addEventListener("click", () => {
+      const collapse = window.bootstrap?.Collapse;
+      if (navMenu.classList.contains("show") && collapse) {
+        collapse.getOrCreateInstance(navMenu).hide();
+      }
+    });
+  });
   if (unreadCountTimer !== null) window.clearInterval(unreadCountTimer);
   previousUnreadCount = null;
   void refreshUnreadCount().catch(logUnreadCountError);

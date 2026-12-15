@@ -33,13 +33,23 @@
         <div class="kpi-card"><div class="kpi-label">Visible now</div><div class="kpi-value" id="employee-page">—</div><span class="kpi-meta">this page</span></div>
       </section>
 
-      <section class="toolbar app-card" aria-label="Ticket filters">
-        <span class="toolbar-label">FILTERS</span>
-        <div class="employee-filter-controls">
-          <label class="visually-hidden" for="status-filter">Status</label>
-          <select class="form-select form-select-sm" id="status-filter"><option value="">All statuses</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>
-          <label class="visually-hidden" for="overdue-filter">Due date</label>
-          <select class="form-select form-select-sm" id="overdue-filter"><option value="">All due dates</option><option value="true">Overdue</option></select>
+      <section class="toolbar app-card ticket-filter-toolbar" aria-label="Ticket filters">
+        <span class="toolbar-label"><i class="bi bi-sliders2 me-2" aria-hidden="true"></i>Filters</span>
+        <div class="ticket-filter-controls">
+          <div class="filter-search-control">
+            <label class="visually-hidden" for="ticket-search">Search ticket no.</label>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input class="form-control form-control-sm" id="ticket-search" type="search" placeholder="Search ticket no." />
+          </div>
+          <div class="filter-select-control">
+            <label class="visually-hidden" for="status-filter">Status</label>
+            <select class="form-select form-select-sm" id="status-filter"><option value="">All statuses</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>
+          </div>
+          <div class="filter-select-control">
+            <label class="visually-hidden" for="overdue-filter">Due date</label>
+            <select class="form-select form-select-sm" id="overdue-filter"><option value="">All due dates</option><option value="true">Overdue</option></select>
+          </div>
+          <div class="filter-clear-control"><button class="btn btn-sm btn-outline-secondary" id="clear-filters" type="button">Clear</button></div>
         </div>
       </section>
 

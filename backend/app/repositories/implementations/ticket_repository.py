@@ -53,36 +53,36 @@ class TicketRepository(TicketInterface):
         return history
 
     async def get_owned_tickets(
-        self, created_by_id: int, offset: int, limit: int, overdue: bool = False, status: TicketStatus | None = None
+        self, created_by_id: int, offset: int, limit: int, overdue: bool = False,
+        status: TicketStatus | None = None, ticket_number: str | None = None
     ) -> list[ErrorTickets]:
         """Return one page of tickets created by a user."""
-        result = await self.db.execute(
-            select(ErrorTickets)
-            .options(
-                selectinload(ErrorTickets.created_by),
-                selectinload(ErrorTickets.assigned_admin),
-                selectinload(ErrorTickets.last_activity_by),
-            )
-            .where(ErrorTickets.created_by_id == created_by_id)
-            .order_by(ErrorTickets.last_activity_at.desc(), ErrorTickets.id.desc())
-            .offset(offset)
-            .limit(limit)
-        )
-        if overdue or status is not None:
-            result = await self.db.execute(
-                select(ErrorTickets).options(selectinload(ErrorTickets.created_by), selectinload(ErrorTickets.assigned_admin), selectinload(ErrorTickets.last_activity_by)).where(
-                    ErrorTickets.created_by_id == created_by_id,
-                    *(([ErrorTickets.due_date < func.now(), ErrorTickets.status.notin_([TicketStatus.RESOLVED, TicketStatus.CLOSED])] if overdue else []) + ([ErrorTickets.status == status] if status is not None else [])),
-                ).order_by(ErrorTickets.last_activity_at.desc(), ErrorTickets.id.desc()).offset(offset).limit(limit)
-            )
-        return list(result.scalars().all())
-
-    async def count_owned_tickets(self, created_by_id: int, overdue: bool = False, status: TicketStatus | None = None) -> int:
         filters = [ErrorTickets.created_by_id == created_by_id]
         if overdue:
             filters.extend([ErrorTickets.due_date < func.now(), ErrorTickets.status.notin_([TicketStatus.RESOLVED, TicketStatus.CLOSED])])
         if status is not None:
             filters.append(ErrorTickets.status == status)
+        if ticket_number and ticket_number.strip():
+            filters.append(ErrorTickets.ticket_number.ilike(f"%{ticket_number.strip()}%"))
+        result = await self.db.execute(
+            select(ErrorTickets)
+            .options(selectinload(ErrorTickets.created_by), selectinload(ErrorTickets.assigned_admin), selectinload(ErrorTickets.last_activity_by))
+            .where(and_(*filters))
+            .order_by(ErrorTickets.last_activity_at.desc(), ErrorTickets.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list(result.scalars().all())
+
+    async def count_owned_tickets(self, created_by_id: int, overdue: bool = False,
+        status: TicketStatus | None = None, ticket_number: str | None = None) -> int:
+        filters = [ErrorTickets.created_by_id == created_by_id]
+        if overdue:
+            filters.extend([ErrorTickets.due_date < func.now(), ErrorTickets.status.notin_([TicketStatus.RESOLVED, TicketStatus.CLOSED])])
+        if status is not None:
+            filters.append(ErrorTickets.status == status)
+        if ticket_number and ticket_number.strip():
+            filters.append(ErrorTickets.ticket_number.ilike(f"%{ticket_number.strip()}%"))
         result = await self.db.execute(select(func.count(ErrorTickets.id)).where(and_(*filters)))
         return result.scalar_one()
 
@@ -132,6 +132,7 @@ class TicketRepository(TicketInterface):
         status: TicketStatus | None = None,
         creator_active: bool | None = None,
         overdue: bool = False,
+        ticket_number: str | None = None,
     ) -> list[ErrorTickets]:
         query = select(ErrorTickets).options(
             selectinload(ErrorTickets.created_by),
@@ -146,6 +147,8 @@ class TicketRepository(TicketInterface):
             query = query.where(ErrorTickets.status == status)
         if overdue:
             query = query.where(ErrorTickets.due_date < func.now(), ErrorTickets.status.notin_([TicketStatus.RESOLVED, TicketStatus.CLOSED]))
+        if ticket_number and ticket_number.strip():
+            query = query.where(ErrorTickets.ticket_number.ilike(f"%{ticket_number.strip()}%"))
         result = await self.db.execute(
             query.order_by(ErrorTickets.last_activity_at.desc(), ErrorTickets.id.desc())
             .offset(offset)
@@ -158,6 +161,7 @@ class TicketRepository(TicketInterface):
         status: TicketStatus | None = None,
         creator_active: bool | None = None,
         overdue: bool = False,
+        ticket_number: str | None = None,
     ) -> int:
         query = select(func.count(ErrorTickets.id))
         if creator_active is not None:
@@ -168,6 +172,8 @@ class TicketRepository(TicketInterface):
             query = query.where(ErrorTickets.status == status)
         if overdue:
             query = query.where(ErrorTickets.due_date < func.now(), ErrorTickets.status.notin_([TicketStatus.RESOLVED, TicketStatus.CLOSED]))
+        if ticket_number and ticket_number.strip():
+            query = query.where(ErrorTickets.ticket_number.ilike(f"%{ticket_number.strip()}%"))
         result = await self.db.execute(query)
         return result.scalar_one()
 

@@ -17,6 +17,7 @@ import {
 } from "../utils.js";
 
 const state = { page: 1, requestId: 0 };
+let searchDebounce;
 const modal = new window.bootstrap.Modal(document.querySelector("#new-ticket-modal"));
 
 function renderTickets(response) {
@@ -30,6 +31,9 @@ function renderTickets(response) {
   const list = document.querySelector("#ticket-list");
   const empty = document.querySelector("#ticket-empty");
   empty.classList.toggle("d-none", response.items.length > 0);
+  empty.querySelector("p").textContent = hasActiveFilters()
+    ? "No tickets match the selected filters."
+    : "You have not created any tickets yet.";
   const rows = document.createDocumentFragment();
 
   response.items.forEach((ticket) => {
@@ -66,7 +70,11 @@ async function loadTickets(showLoading = true) {
   try {
     const status = document.querySelector("#status-filter").value;
     const overdue = document.querySelector("#overdue-filter").value === "true";
-    const response = await TicketAPI.getMine(state.page, PAGE_SIZE, overdue, status);
+    const response = await TicketAPI.getMine(state.page, PAGE_SIZE, {
+      status,
+      overdue,
+      ticket_number: document.querySelector("#ticket-search").value.trim(),
+    });
     if (requestId !== state.requestId) return;
     renderTickets(response);
   } catch (error) {
@@ -78,6 +86,19 @@ async function loadTickets(showLoading = true) {
       console.error("Unable to refresh employee ticket list.", error);
     }
   }
+}
+
+function hasActiveFilters() {
+  return Boolean(
+    document.querySelector("#ticket-search").value.trim()
+    || document.querySelector("#status-filter").value
+    || document.querySelector("#overdue-filter").value
+  );
+}
+
+function reloadFromFilterChange() {
+  state.page = 1;
+  void loadTickets();
 }
 
 function validateImage(file) {
@@ -135,9 +156,22 @@ class EmployeeTicketsPage {
   renderNavbar("#navbar", user);
   ["#status-filter", "#overdue-filter"].forEach((selector) => {
     document.querySelector(selector).addEventListener("change", () => {
-      state.page = 1;
-      loadTickets();
+      reloadFromFilterChange();
     });
+  });
+  document.querySelector("#ticket-search").addEventListener("input", () => {
+    window.clearTimeout(searchDebounce);
+    searchDebounce = window.setTimeout(reloadFromFilterChange, 400);
+  });
+  document.querySelector("#ticket-search").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      window.clearTimeout(searchDebounce);
+      reloadFromFilterChange();
+    }
+  });
+  document.querySelector("#clear-filters").addEventListener("click", () => {
+    document.querySelector("#ticket-search").value = "";
+    reloadFromFilterChange();
   });
   resetModalFormsOnClose("#new-ticket-modal");
   initValidation(
