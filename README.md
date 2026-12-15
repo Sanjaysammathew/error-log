@@ -1,8 +1,39 @@
 # ErrorLog
 
-ErrorLog is a ticket management app with a browser-based frontend and a FastAPI
-backend. Employees can report and track issues; administrators can manage users,
-tickets, assignments, and status history.
+ErrorLog is an issue-tracking app for teams. Employees report technical problems
+as tickets and follow their progress; administrators coordinate the response,
+manage accounts, and keep an audit trail of ticket activity.
+
+## What the app does
+
+- **Employees** sign in, submit tickets, attach supporting images, add remarks,
+  and track their own tickets.
+- **Administrators** review and filter tickets, assign and update them, manage
+  employee accounts, and view ticket history.
+- Tickets move through **Open**, **In progress**, **Resolved**, and **Closed**
+  statuses, with **Low**, **Medium**, or **High** priority.
+- The API provides role-based access, paginated lists, and optional email
+  notifications when mail settings are configured.
+
+## Technology and layout
+
+- **Frontend:** HTML, CSS, Bootstrap, and JavaScript ES modules. No frontend
+  build step is required.
+- **Backend:** Python, FastAPI, Pydantic, and asynchronous SQLAlchemy.
+- **Data and migrations:** PostgreSQL and Alembic.
+- **Authentication:** bearer tokens (JWT) with employee and administrator roles.
+
+```text
+backend/
+  app/                 API routes, models, schemas, services, repositories
+  alembic/             Database migrations
+  tests/               API, integration, and unit tests
+frontend/
+  admin/               Administrator pages
+  employee/            Employee pages
+  js/                  API clients and page behavior
+  css/                 Shared styles
+```
 
 ## Requirements
 
