@@ -33,7 +33,7 @@ from app.services.email_service import EmailService
 from app.services.ticket_rules import (
     DUE_DATE_EXTENDABLE,
     EDITABLE_BY_ADMIN,
-    EDITABLE_BY_EMPLOYEE,
+    EMPLOYEE_CAN_MODIFY,
     ensure_status,
     ensure_transition,
 )
@@ -340,7 +340,7 @@ class TicketService:
         if ticket is None or ticket.created_by_id != current_user.id:
             raise TicketNotFoundError
         _set_unread_for_viewer(ticket, current_user.id, current_user.role)
-        ensure_status(ticket, EDITABLE_BY_EMPLOYEE, "edit ticket")
+        ensure_status(ticket, EMPLOYEE_CAN_MODIFY, "edit ticket")
         changes = {
             field: value
             for field, value in data.model_dump(exclude_unset=True).items()

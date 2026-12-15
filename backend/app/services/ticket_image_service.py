@@ -10,7 +10,7 @@ from app.models.error_ticket import ErrorTickets
 from app.repositories.interfaces.ticket_interface import TicketInterface
 from app.scripts.file_handler import delete_image, save_image
 from app.services.ticket_service import TicketService
-from app.services.ticket_rules import IMAGE_UPLOAD_ALLOWED, ensure_status
+from app.services.ticket_rules import EMPLOYEE_CAN_MODIFY, ensure_status
 
 
 class TicketImageService:
@@ -41,7 +41,7 @@ class TicketImageService:
         ticket = await self.ticket_service.get_ticket_by_id(
             ticket_id, owner_id, current_user
         )
-        ensure_status(ticket, IMAGE_UPLOAD_ALLOWED, "upload image")
+        ensure_status(ticket, EMPLOYEE_CAN_MODIFY, "upload image")
         if ticket.image_path:
             raise TicketConflictError("A ticket can have only one image")
 
@@ -72,7 +72,7 @@ class TicketImageService:
     ) -> ErrorTickets:
         """Remove an employee-owned ticket image after its DB change commits."""
         ticket = await self.ticket_service.get_ticket_by_id(ticket_id, current_user.id, current_user)
-        ensure_status(ticket, IMAGE_UPLOAD_ALLOWED, "delete image")
+        ensure_status(ticket, EMPLOYEE_CAN_MODIFY, "delete image")
         if not ticket.image_path:
             return ticket
         old_path = ticket.image_path

@@ -1,3 +1,6 @@
+import pytest
+
+
 def test_login_returns_access_token(client):
     response = client.post(
         "/auth/login",
@@ -338,6 +341,75 @@ def test_closed_ticket_cannot_be_modified_or_commented(
         assert response.json()["detail"] == (
             f"Cannot {action} when ticket is closed"
         )
+
+
+@pytest.mark.parametrize(
+    ("ticket_status", "can_add_remark"),
+    [("open", True), ("in_progress", True), ("resolved", True), ("closed", False)],
+)
+def test_employee_modification_and_image_rules_by_status(
+    client, employee_headers, admin_headers, ticket_status, can_add_remark
+):
+    created = client.post(
+        "/tickets",
+        json={
+            "title": "Status rule ticket",
+            "description": "Verify employee permissions by status",
+            "priority": "low",
+        },
+        headers=employee_headers,
+    )
+    ticket_id = created.json()["id"]
+    if ticket_status != "open":
+        transitions = {
+            "in_progress": ["in_progress"],
+            "resolved": ["resolved"],
+            "closed": ["resolved", "closed"],
+        }[ticket_status]
+        for status_value in transitions:
+            response = client.patch(
+                f"/tickets/{ticket_id}/status",
+                json={"status": status_value},
+                headers=admin_headers,
+            )
+            assert response.status_code == 200
+
+    edit = client.patch(
+        f"/tickets/my/{ticket_id}",
+        json={"title": "Employee edit"},
+        headers=employee_headers,
+    )
+    upload = client.post(
+        f"/tickets/{ticket_id}/image",
+        files={"file": ("image.png", b"not an image", "image/png")},
+        headers=employee_headers,
+    )
+    remove = client.delete(
+        f"/tickets/{ticket_id}/image", headers=employee_headers
+    )
+
+    if ticket_status == "open":
+        assert edit.status_code == 200
+        # Upload validation is reached only after the open-status permission check.
+        assert upload.status_code == 400
+        assert remove.status_code == 200
+    else:
+        for response, action in (
+            (edit, "edit ticket"),
+            (upload, "upload image"),
+            (remove, "delete image"),
+        ):
+            assert response.status_code == 409
+            assert response.json()["detail"] == (
+                f"Cannot {action} when ticket is {ticket_status}"
+            )
+
+    remark = client.post(
+        f"/tickets/{ticket_id}/remarks",
+        json={"remark": "Status rule remark"},
+        headers=employee_headers,
+    )
+    assert remark.status_code == (201 if can_add_remark else 409)
 
 
 def test_empty_ticket_patch_does_not_change_timestamp_or_add_history(

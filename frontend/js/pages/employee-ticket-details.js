@@ -57,12 +57,11 @@ function metadataItem(icon, label, value) {
 }
 
 function renderTicket(ticket) {
-  const canManageImage = ["open", "in_progress"].includes(ticket.status);
-  const canUpload = canManageImage && !ticket.image_url;
+  const canModify = ticket.status === "open";
+  const canUpload = canModify && !ticket.image_url;
   const image = ticket.image_url
-    ? `<div class="screenshot-with-actions"><a class="screenshot-link" href="${escapeHtml(getImageUrl(ticket.image_url))}" target="_blank" rel="noopener noreferrer" aria-label="View full-size screenshot"><img class="ticket-image" src="${escapeHtml(getImageUrl(ticket.image_url))}" alt="Screenshot for ${escapeHtml(ticket.ticket_number)}" /><span class="screenshot-hint">Click to view full size</span></a>${canManageImage ? '<button class="btn btn-sm btn-outline-danger" id="remove-image-button" type="button"><i class="bi bi-trash me-2" aria-hidden="true"></i>Remove image</button>' : ""}</div>`
+    ? `<div class="screenshot-with-actions"><a class="screenshot-link" href="${escapeHtml(getImageUrl(ticket.image_url))}" target="_blank" rel="noopener noreferrer" aria-label="View full-size screenshot"><img class="ticket-image" src="${escapeHtml(getImageUrl(ticket.image_url))}" alt="Screenshot for ${escapeHtml(ticket.ticket_number)}" /><span class="screenshot-hint">Click to view full size</span></a>${canModify ? '<button class="btn btn-sm btn-outline-danger" id="remove-image-button" type="button"><i class="bi bi-trash me-2" aria-hidden="true"></i>Remove image</button>' : ""}</div>`
     : `<div class="screenshot-placeholder"><i class="bi bi-image" aria-hidden="true"></i><span>No screenshot attached</span>${canUpload ? '<button class="btn btn-sm btn-outline-primary" id="upload-image-button-trigger" type="button"><i class="bi bi-upload me-2" aria-hidden="true"></i>Upload screenshot</button>' : ""}</div>`;
-  const canEdit = ticket.status === "open";
   const container = document.querySelector("#ticket-details");
   const activeStep = ["open", "in_progress", "resolved", "closed"].indexOf(ticket.status);
   const steps = [
@@ -86,7 +85,7 @@ function renderTicket(ticket) {
           <h1 class="h2 mb-0">${escapeHtml(ticket.title)}</h1>
         </div>
         <div class="d-flex flex-wrap gap-2 ticket-header-actions">
-          ${canEdit ? '<button class="btn btn-outline-primary" id="edit-ticket-button" type="button"><i class="bi bi-pencil me-2" aria-hidden="true"></i>Edit</button>' : ""}
+          ${canModify ? '<button class="btn btn-outline-primary" id="edit-ticket-button" type="button"><i class="bi bi-pencil me-2" aria-hidden="true"></i>Edit</button>' : ""}
         </div>
       </div>
     </section>

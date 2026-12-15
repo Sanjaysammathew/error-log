@@ -1,9 +1,8 @@
 from app.exceptions.custom_exceptions import TicketConflictError
 from app.models.enums import TicketStatus
 
-EDITABLE_BY_EMPLOYEE = {TicketStatus.OPEN}
+EMPLOYEE_CAN_MODIFY = {TicketStatus.OPEN}
 EDITABLE_BY_ADMIN = {TicketStatus.OPEN, TicketStatus.IN_PROGRESS}
-IMAGE_UPLOAD_ALLOWED = {TicketStatus.OPEN, TicketStatus.IN_PROGRESS}
 DUE_DATE_EXTENDABLE = {TicketStatus.OPEN, TicketStatus.IN_PROGRESS}
 REMARK_ALLOWED = {
     TicketStatus.OPEN,
