@@ -6,6 +6,15 @@ The ErrorLog frontend is a browser-based interface for reporting and managing su
 
 ErrorLog has two dashboards. The dashboard a user sees depends on the role returned by the backend after login.
 
+### Login page
+
+The application starts at `index.html`, where users enter their username and password. The login form sends the credentials to the backend and stores the returned access token for the current browser session. After a successful login, the user is sent to the correct dashboard:
+
+- Administrators go to `admin/tickets.html`.
+- Employees go to `employee/tickets.html`.
+
+The frontend checks the user's role before opening protected pages. If the session expires or the user is not allowed to open a page, the session is cleared and the user is sent back to the login page.
+
 ### Employee dashboard
 
 The employee dashboard is used to report and follow up on issues.
@@ -39,6 +48,26 @@ Main pages:
 - `admin/users.html` — user management dashboard.
 
 Ticket screenshots are displayed on the ticket details pages. The frontend sends the selected image to the backend, which stores it and returns the image URL. The page then shows the image with the rest of the ticket information.
+
+## Project screenshots
+
+The main screens are shown below using the images stored in `frontend/assets/`.
+
+### Login page
+
+![ErrorLog login page](assets/login.png)
+
+### Employee dashboard
+
+![ErrorLog employee dashboard](assets/Employee%20Dashboard.png)
+
+### Administrator dashboard
+
+![ErrorLog administrator dashboard](assets/Admin%20Dashboard.png)
+
+### Ticket details
+
+![ErrorLog ticket details](assets/Ticket%20view%20details.png)
 
 The frontend uses HTML, Bootstrap, jQuery, Axios, and native JavaScript ES modules. It does not have a separate build step.
 
