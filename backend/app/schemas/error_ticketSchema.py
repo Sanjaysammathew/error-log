@@ -29,7 +29,7 @@ class TicketBase(BaseModel):
 
         Specialized ticket schemas extend this common representation.
     """
-    title: str = Field(..., min_length=3, max_length=100)
+    title: str = Field(..., min_length=3, max_length=150)
     priority: TicketPriority = TicketPriority.MEDIUM
 
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -51,7 +51,7 @@ class TicketCreate(TicketBase):
 class TicketUpdate(BaseModel):
     """Validate editable ticket fields."""
 
-    title: str | None = Field(default=None, min_length=3, max_length=100)
+    title: str | None = Field(default=None, min_length=3, max_length=150)
     description: str | None = Field(default=None, min_length=10, max_length=255)
     priority: TicketPriority | None = None
 
@@ -79,7 +79,7 @@ class TicketUpdate(BaseModel):
 
 class EmployeeTicketUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
-    title: str | None = Field(default=None, min_length=3, max_length=100)
+    title: str | None = Field(default=None, min_length=3, max_length=150)
     description: str | None = Field(default=None, min_length=10, max_length=255)
 
     @field_validator("title")

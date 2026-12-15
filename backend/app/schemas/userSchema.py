@@ -16,7 +16,7 @@ from app.schemas.validators import validate_department, validate_password, valid
 class UserBase(BaseModel):
     """Base model for user data."""
 
-    username: str = Field(..., min_length=3, max_length=50)
+    username: str = Field(..., min_length=1, max_length=50)
     email: EmailStr = Field(..., max_length=100)
     department: str | None = Field(default=None, max_length=100)
 
@@ -43,7 +43,7 @@ class UserCreate(UserBase):
 
         The schema contains the account fields accepted from administrators.
     """
-    password: str = Field(..., min_length=8, max_length=128)
+    password: str = Field(..., min_length=8, max_length=15)
 
     @field_validator("password")
     @classmethod
@@ -56,10 +56,10 @@ class UserUpdate(BaseModel):
 
         The schema contains the account fields that administrators may update.
     """
-    username: str | None = Field(default=None, min_length=3, max_length=50)
+    username: str | None = Field(default=None, min_length=1, max_length=50)
     email: EmailStr | None = Field(default=None, max_length=100)
     department: str | None = Field(default=None, max_length=100)
-    password: str | None = Field(default=None, min_length=8, max_length=128)
+    password: str | None = Field(default=None, min_length=8, max_length=15)
 
     model_config = ConfigDict(str_strip_whitespace=True)
 

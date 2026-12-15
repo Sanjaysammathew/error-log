@@ -72,12 +72,12 @@ if (window.jQuery?.validator) {
     function (value, element) {
       if (this.optional(element)) return true;
       const username = value.trim();
-      return Array.from(username).length >= 3
+      return Array.from(username).length >= 1
         && Array.from(username).length <= 50
         && /^[\p{L}][\p{L}\p{N}._ ]*$/u.test(username)
         && !/[._ ]{2}/u.test(username);
     },
-    "Use 3–50 characters: start with a letter, then use letters, numbers, periods, underscores, or spaces.",
+    "Use 1–50 characters: start with a letter, then use letters, numbers, periods, underscores, or spaces.",
   );
   validator.addMethod(
     "descriptionFormat",
@@ -100,7 +100,7 @@ if (window.jQuery?.validator) {
     function (value, element) {
       return this.optional(element) || (value.length >= 8 && value.length <= 128 && /\p{L}/u.test(value) && /\p{N}/u.test(value));
     },
-    "Use 8–128 characters with at least 1 letter and 1 number.",
+    "Use 8–15 characters with at least 1 letter and 1 number.",
   );
   validator.addMethod(
     "containsLetter",
@@ -108,6 +108,16 @@ if (window.jQuery?.validator) {
       return this.optional(element) || /\p{L}/u.test(value);
     },
     "Enter at least one letter.",
+  );
+  validator.addMethod(
+    "titleFormat",
+    function (value, element) {
+      if (this.optional(element)) return true;
+      const title = value.trim();
+      return /^[\p{L}\p{N} .,!?'"()_:;\/&@+#%-]+$/u.test(title)
+        && /\p{L}/u.test(title);
+    },
+    "Use letters, numbers, spaces, and common punctuation, including at least one letter.",
   );
   validator.addMethod(
     "containsAlphanumeric",

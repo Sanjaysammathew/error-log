@@ -36,7 +36,7 @@ def test_user_email_is_limited_to_database_length():
 
 @pytest.mark.parametrize(
     "username",
-    ["1employee", ".employee", "ab", "bad-name", "user@name", "a" * 51],
+    ["1employee", ".employee", "bad-name", "user@name", "a" * 51],
 )
 def test_usernames_reject_invalid_format(username):
     with pytest.raises(ValidationError):
@@ -46,7 +46,7 @@ def test_usernames_reject_invalid_format(username):
             password="password123",
         )
 
-@pytest.mark.parametrize("username", ["1employee", "bad-name", "ab"])
+@pytest.mark.parametrize("username", ["1employee", "bad-name"])
 def test_user_update_rejects_invalid_username_format(username):
     with pytest.raises(ValidationError):
         UserUpdate(username=username)
@@ -59,6 +59,20 @@ def test_username_accepts_allowed_characters_and_case_variants():
         password="password123",
     )
     assert data.username == "Équipe User_2.0"
+
+
+def test_username_accepts_one_character():
+    assert UserCreate(
+        username="a", email="employee@example.com", password="password1"
+    ).username == "a"
+
+
+@pytest.mark.parametrize("password", ["short1", "a" * 16 + "1"])
+def test_user_password_length_is_between_eight_and_fifteen_characters(password):
+    with pytest.raises(ValidationError):
+        UserCreate(username="employee", email="employee@example.com", password=password)
+    with pytest.raises(ValidationError):
+        UserUpdate(password=password)
 
 
 @pytest.mark.parametrize("field", ["username", "email", "password"])
@@ -91,6 +105,27 @@ def test_ticket_description_length_and_whitespace():
 def test_ticket_title_requires_a_letter(title):
     with pytest.raises(ValidationError):
         TicketCreate(title=title)
+
+
+def test_ticket_title_trims_and_allows_common_punctuation():
+    ticket = TicketCreate(
+        title="  Printer #1: can't connect!  ",
+        description="A valid ticket description",
+    )
+    assert ticket.title == "Printer #1: can't connect!"
+
+
+@pytest.mark.parametrize("model", [TicketCreate, TicketUpdate, EmployeeTicketUpdate])
+def test_ticket_title_enforces_three_to_one_hundred_fifty_characters(model):
+    values = {"title": "ab"}
+    if model is TicketCreate:
+        values["description"] = "A valid ticket description"
+    with pytest.raises(ValidationError):
+        model(**values)
+
+    values["title"] = "a" * 151
+    with pytest.raises(ValidationError):
+        model(**values)
 
 
 @pytest.mark.parametrize("model", [TicketCreate, TicketUpdate, EmployeeTicketUpdate])

@@ -88,7 +88,7 @@
         <div class="modal-header"><h2 class="modal-title h5" id="edit-ticket-title">Edit Ticket</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button></div>
         <form id="edit-ticket-form" novalidate>
           <div class="modal-body">
-            <div class="mb-3"><label class="form-label" for="edit-title">Title</label><input class="form-control" id="edit-title" name="title" type="text" maxlength="100" /></div>
+            <div class="mb-3"><label class="form-label" for="edit-title">Title</label><input class="form-control" id="edit-title" name="title" type="text" minlength="3" maxlength="150" /></div>
             <div class="mb-3"><label class="form-label" for="edit-description">Description</label><textarea class="form-control" id="edit-description" name="description" rows="4" maxlength="255"></textarea></div>
             <div><label class="form-label" for="edit-priority">Priority</label><select class="form-select" id="edit-priority" name="priority"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><div class="form-text">Changing priority recalculates the due date.</div></div>
           </div>

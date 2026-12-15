@@ -1,7 +1,7 @@
 def validate_username(value: str) -> str:
     value = value.strip()
-    if len(value) < 3 or len(value) > 50 or not value or not value[0].isalpha():
-        raise ValueError("Username must start with a letter.")
+    if len(value) < 1 or len(value) > 50 or not value or not value[0].isalpha():
+        raise ValueError("Username must be 1–50 characters and start with a letter.")
     if any(
         not (
             character.isalpha()
@@ -20,6 +20,16 @@ def validate_username(value: str) -> str:
 
 def validate_title(value: str | None) -> str | None:
     if value is not None:
+        value = value.strip()
+        if not value:
+            raise ValueError("Title cannot be empty or whitespace-only.")
+        if any(
+            not (character.isalnum() or character == " " or character in ".,!?\'\"()-_:;/&@+#%")
+            for character in value
+        ):
+            raise ValueError(
+                "Title may contain letters, numbers, spaces, and common punctuation only."
+            )
         if not any(character.isalpha() for character in value):
             raise ValueError("Title must contain at least one letter.")
         return value[:1].upper() + value[1:]

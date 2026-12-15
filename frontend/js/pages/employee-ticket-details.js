@@ -300,8 +300,8 @@ class EmployeeTicketDetailsPage {
       title: {
         required: true,
         minlength: 3,
-        maxlength: 100,
-        containsLetter: true,
+        maxlength: 150,
+        titleFormat: true,
       },
       description: { required: true, descriptionFormat: true },
     },
@@ -309,8 +309,8 @@ class EmployeeTicketDetailsPage {
       title: {
         required: "Title is required.",
         minlength: "Enter at least 3 characters.",
-        maxlength: "Title cannot exceed 100 characters.",
-        containsLetter: "Title must contain at least one letter.",
+        maxlength: "Title cannot exceed 150 characters.",
+        titleFormat: "Use letters, numbers, spaces, and common punctuation, including at least one letter.",
       },
       description: {
         required: "Description is required.", descriptionFormat: "Use 10–255 characters with at least 3 letters.",
