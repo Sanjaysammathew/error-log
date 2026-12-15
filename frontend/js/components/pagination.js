@@ -1,5 +1,6 @@
 export class PaginationComponent {
   static render(container, { total = 0, page = 1, size = 10 }, onChange) {
+  // Renders pagination controls for a paginated response.
   const element = typeof container === "string" ? document.querySelector(container) : container;
   if (!element) return;
 

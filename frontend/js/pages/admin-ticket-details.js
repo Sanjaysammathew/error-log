@@ -25,15 +25,18 @@ const editModal = new window.bootstrap.Modal(document.querySelector("#edit-ticke
 const extendModal = new window.bootstrap.Modal(document.querySelector("#extend-due-date-modal"));
 
 function isNotFound(error) {
+  // Checks whether an API error indicates a missing ticket.
   return error?.response?.status === 404;
 }
 
 function goBackWithError(message) {
+  // Shows an error and returns to the administrator ticket list.
   notify.error(message);
   window.setTimeout(() => { window.location.href = "/admin/tickets.html"; }, 300);
 }
 
 function relativeDueDate(isoDate) {
+  // Builds relative due-date text and status styling.
   const dueTime = new Date(isoDate).getTime();
   if (Number.isNaN(dueTime)) return "";
   const remaining = dueTime - Date.now();
@@ -48,6 +51,7 @@ function relativeDueDate(isoDate) {
 }
 
 function dueDateMarkup(ticket) {
+  // Builds the ticket due-date display markup.
   if (!ticket.due_date) return "—";
   const date = escapeHtml(formatDate(ticket.due_date));
   if (["resolved", "closed"].includes(ticket.status)) return date;
@@ -55,10 +59,12 @@ function dueDateMarkup(ticket) {
 }
 
 function metadataItem(icon, label, value) {
+  // Builds one ticket metadata item.
   return `<div class="metadata-item"><span class="metadata-icon"><i class="bi ${icon}" aria-hidden="true"></i></span><div><span class="metadata-label">${label}</span><div class="metadata-value">${value}</div></div></div>`;
 }
 
 function renderDetails(ticket) {
+  // Renders administrator ticket details and actions.
   const image = ticket.image_url
     ? `<a class="screenshot-link" href="${escapeHtml(getImageUrl(ticket.image_url))}" target="_blank" rel="noopener noreferrer" aria-label="View full-size screenshot"><img class="ticket-image" src="${escapeHtml(getImageUrl(ticket.image_url))}" alt="Screenshot for ${escapeHtml(ticket.ticket_number)}" /><span class="screenshot-hint">Click to view full size</span></a>`
     : `<div class="screenshot-placeholder"><i class="bi bi-image" aria-hidden="true"></i><span>No screenshot attached</span></div>`;
@@ -119,6 +125,7 @@ function renderDetails(ticket) {
 }
 
 function updateExtensionDaysLimit() {
+  // Updates the due-date extension input limit and hint.
   const remaining = Math.max(
     0,
     MAX_TOTAL_EXTENSION_DAYS - (state.ticket?.extended_days || 0),
@@ -140,6 +147,7 @@ function updateExtensionDaysLimit() {
 }
 
 function renderStatusActions(ticket) {
+  // Renders status transition buttons for the ticket.
   const nextStatuses = {
     open: [{ value: "in_progress", label: "Mark as in progress" }, { value: "resolved", label: "Mark as resolved" }],
     in_progress: [{ value: "open", label: "Reopen ticket" }, { value: "resolved", label: "Mark as resolved" }],
@@ -158,6 +166,7 @@ function renderStatusActions(ticket) {
 }
 
 async function changeStatus(status, label) {
+  // Confirms and applies a ticket status transition.
   const closing = status === "closed";
   const confirmed = await confirmAction({
     title: `${closing ? "Close" : "Change"} ticket?`,
@@ -175,6 +184,7 @@ async function changeStatus(status, label) {
 }
 
 function renderRemarks(response, scrollToLatest = false) {
+  // Renders ticket remarks and their pagination controls.
   const list = document.querySelector("#remarks-list");
   const empty = document.querySelector("#remarks-empty");
   state.remarksTotal = response.total;
@@ -199,6 +209,7 @@ function renderRemarks(response, scrollToLatest = false) {
 }
 
 async function loadRemarks(scrollToLatest = false) {
+  // Loads one paginated page of ticket remarks.
   try {
     renderRemarks(
       await RemarkAPI.getAll(ticketId, state.remarksPage, PAGE_SIZE),
@@ -211,12 +222,14 @@ async function loadRemarks(scrollToLatest = false) {
 }
 
 function historyLabel(value) {
+  // Converts a history value into a readable label.
   if (!value) return "—";
   const label = String(value).replaceAll("_", " ");
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 function historyValue(fieldName, action, value) {
+  // Formats a history field value for display.
   if (value === null || value === undefined) return "—";
   if (fieldName === "status") return formatStatusLabel(String(value));
   if (fieldName === "image_path" || action === "image_uploaded") {
@@ -226,6 +239,7 @@ function historyValue(fieldName, action, value) {
 }
 
 function renderHistory(response) {
+  // Renders ticket history and its pagination controls.
   const list = document.querySelector("#history-list");
   const empty = document.querySelector("#history-empty");
   list.innerHTML = "";
@@ -243,6 +257,7 @@ function renderHistory(response) {
 }
 
 async function loadHistory() {
+  // Loads one paginated page of ticket history.
   try {
     renderHistory(await HistoryAPI.getByTicket(ticketId, state.historyPage, PAGE_SIZE));
   } catch (error) {
@@ -252,6 +267,7 @@ async function loadHistory() {
 }
 
 function openEditModal() {
+  // Opens the administrator ticket edit form.
   document.querySelector("#edit-title").value = state.ticket.title;
   document.querySelector("#edit-description").value = state.ticket.description || "";
   document.querySelector("#edit-priority").value = state.ticket.priority;
@@ -259,6 +275,7 @@ function openEditModal() {
 }
 
 async function saveTicket() {
+  // Saves administrator ticket changes and reloads details.
   setButtonLoading("#save-ticket-button", true);
   try {
     state.ticket = await TicketAPI.update(ticketId, {
@@ -277,6 +294,7 @@ async function saveTicket() {
 }
 
 async function extendDueDate() {
+  // Extends the ticket due date and reloads details.
   setButtonLoading("#extend-due-date-button", true);
   try {
     state.ticket = await TicketAPI.extendDueDate(ticketId, Number(document.querySelector("#extra-days").value), document.querySelector("#extend-reason").value.trim());
@@ -303,6 +321,7 @@ async function extendDueDate() {
 }
 
 async function addRemark() {
+  // Adds a remark to the administrator ticket.
   setButtonLoading("#add-remark-button", true);
   try {
     await RemarkAPI.add(ticketId, document.querySelector("#remark-text").value.trim());
@@ -319,6 +338,7 @@ async function addRemark() {
 }
 
 async function markTicketSeen() {
+  // Marks the ticket's latest activity as seen.
   try {
     await TicketAPI.markSeen(ticketId);
     await refreshUnreadCount({ force: true });
@@ -328,10 +348,12 @@ async function markTicketSeen() {
 }
 
 function updateRemarkCount() {
+  // Updates the visible remark character count.
   document.querySelector("#remark-count").textContent = String(document.querySelector("#remark-text").value.length);
 }
 
 async function reloadAll() {
+  // Reloads ticket details, remarks, and history.
   try {
     state.ticket = await TicketAPI.getById(ticketId);
     renderDetails(state.ticket);
@@ -345,6 +367,7 @@ async function reloadAll() {
 
 class AdminTicketDetailsPage {
   static async init() {
+  // Initializes administrator ticket-detail controls and data.
   const user = await requireRole("admin");
   if (!user) return;
   state.user = user;

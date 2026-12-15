@@ -21,6 +21,7 @@ const addModal = new window.bootstrap.Modal(document.querySelector("#add-employe
 const editModal = new window.bootstrap.Modal(document.querySelector("#edit-user-modal"));
 
 function showIdentityConflict(formSelector, error) {
+  // Displays a server-side username or email conflict on the form.
   if (error?.response?.status !== 409) return false;
   const message = error.response.data?.detail || "Username or email is already in use.";
   window.jQuery(formSelector)
@@ -30,6 +31,7 @@ function showIdentityConflict(formSelector, error) {
 }
 
 function renderUsers(response) {
+  // Renders the administrator user table and pagination.
   state.users = response.items;
   const activeCount = response.items.filter((user) => user.is_active).length;
   document.querySelector("#users-total").textContent = response.total;
@@ -72,6 +74,7 @@ function renderUsers(response) {
 }
 
 async function loadUsers() {
+  // Loads the current administrator user page.
   const list = document.querySelector("#user-list");
   setTableLoading(list, 7, true);
   try {
@@ -83,6 +86,7 @@ async function loadUsers() {
 }
 
 async function addEmployee() {
+  // Creates an employee account from the add form.
   setButtonLoading("#add-employee-button", true);
   try {
     await UserAPI.create({
@@ -106,6 +110,7 @@ async function addEmployee() {
 }
 
 function openEditModal(id) {
+  // Opens the edit form for the selected user.
   const user = state.users.find((item) => item.id === id);
   if (!user) return;
   state.editingUser = user;
@@ -117,6 +122,7 @@ function openEditModal(id) {
 }
 
 async function saveUser() {
+  // Saves changes to the selected user account.
   const user = state.editingUser;
   if (!user) return;
   const username = document.querySelector("#edit-username").value.trim();
@@ -152,6 +158,7 @@ async function saveUser() {
 }
 
 async function toggleUser(id) {
+  // Activates or deactivates the selected user.
   const user = state.users.find((item) => item.id === id);
   if (!user || user.role === "admin") return;
   const isDeactivating = user.is_active;
@@ -174,6 +181,7 @@ async function toggleUser(id) {
 
 class AdminUsersPage {
   static async init() {
+  // Initializes administrator user controls and data.
   const currentUser = await requireRole("admin");
   if (!currentUser) return;
   renderNavbar("#navbar", currentUser);

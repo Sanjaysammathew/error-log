@@ -12,10 +12,12 @@ const loginForm = "#login-form";
 const loginButton = "#login-button";
 
 function showPage() {
+  // Reveals the login page after session checks finish.
   pageContent?.classList.remove("d-none");
 }
 
 async function redirectAuthenticatedUser() {
+  // Redirects an already authenticated user to their dashboard.
   if (!getToken()) {
     showPage();
     return;
@@ -31,6 +33,7 @@ async function redirectAuthenticatedUser() {
 }
 
 async function handleLogin() {
+  // Submits login credentials and starts the authenticated session.
   setButtonLoading(loginButton, true);
 
   try {
@@ -49,6 +52,7 @@ async function handleLogin() {
 }
 
 function setupPasswordToggle() {
+  // Connects the password visibility toggle to the login form.
   const toggle = document.querySelector(".password-toggle");
   const password = document.querySelector("#password");
   const icon = toggle?.querySelector("i");
@@ -63,6 +67,7 @@ function setupPasswordToggle() {
 }
 
 function setupValidation() {
+  // Configures validation for the login form.
   initValidation(
     loginForm,
     {
@@ -78,6 +83,7 @@ function setupValidation() {
 }
 
 function showSessionExpiredMessage() {
+  // Displays a message when a previous session has expired.
   if (new URLSearchParams(window.location.search).get("session") !== "expired") {
     return;
   }
@@ -92,6 +98,7 @@ function showSessionExpiredMessage() {
 
 class LandingPage {
   static initialize() {
+  // Initializes the login page and its authentication controls.
     setupPasswordToggle();
     setupValidation();
     showSessionExpiredMessage();

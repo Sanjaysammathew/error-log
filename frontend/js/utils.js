@@ -19,6 +19,7 @@ export const notify = {
 };
 
 export async function confirmAction({ title, text, confirmText = "Confirm" }) {
+  // Shows a confirmation dialog and returns whether the user accepted it.
   const result = await window.Swal.fire({
     title,
     text,
@@ -32,6 +33,7 @@ export async function confirmAction({ title, text, confirmText = "Confirm" }) {
 }
 
 export function getErrorMessage(error) {
+  // Converts an API error response into a user-friendly message.
   if (!error?.response) {
     return "Server not reachable";
   }
@@ -54,6 +56,7 @@ export function getErrorMessage(error) {
 }
 
 export function handleApiError(error) {
+  // Displays a formatted API error through the notification system.
   notify.error(getErrorMessage(error));
 }
 
@@ -130,6 +133,7 @@ if (window.jQuery?.validator) {
 }
 
 export function initValidation(formSelector, rules, messages, onValid) {
+  // Attaches shared validation rules to a form.
   return window.jQuery(formSelector).validate({
     rules,
     messages,
@@ -142,6 +146,7 @@ export function initValidation(formSelector, rules, messages, onValid) {
 }
 
 export function resetModalFormsOnClose(modalSelector) {
+  // Clears modal forms and validation state when the modal closes.
   const modal = document.querySelector(modalSelector);
   if (!modal) return;
 
@@ -160,6 +165,7 @@ export function resetModalFormsOnClose(modalSelector) {
 }
 
 export function formatDate(iso) {
+  // Formats an ISO timestamp for display.
   if (!iso) return "—";
 
   const date = new Date(iso);
@@ -176,17 +182,20 @@ export function formatDate(iso) {
 }
 
 export function escapeHtml(text) {
+  // Escapes text before placing it in generated HTML.
   const element = document.createElement("div");
   element.textContent = text ?? "";
   return element.innerHTML;
 }
 
 export function getImageUrl(path) {
+  // Builds the absolute server URL for an image path.
   if (!path) return "";
   return `${SERVER_URL}${path}`;
 }
 
 export function setButtonLoading(button, isLoading) {
+  // Toggles a button's disabled loading state.
   const element = typeof button === "string" ? document.querySelector(button) : button;
   if (!element) return;
 
@@ -202,6 +211,7 @@ export function setButtonLoading(button, isLoading) {
 }
 
 export function setTableLoading(container, columnCount, isLoading) {
+  // Shows or clears table skeleton rows during loading.
   const element = typeof container === "string" ? document.querySelector(container) : container;
   if (!element) return;
 

@@ -1,5 +1,6 @@
 export class TicketActivityComponent {
   static unreadActivityLabel(ticket) {
+  // Returns a readable label for the latest unread activity.
   const activityBy = ticket.last_activity_by;
   const actor = activityBy?.role === "admin"
     ? "Admin"

@@ -46,6 +46,7 @@ export async function refreshUnreadCount({
 }
 
 function logUnreadCountError(error) {
+  // Logs failures while refreshing the unread ticket count.
   console.error("Unable to refresh unread ticket count.", error);
 }
 

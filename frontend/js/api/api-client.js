@@ -7,6 +7,7 @@ const apiClient = window.axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
+// Adds the current access token to outgoing requests.
 apiClient.interceptors.request.use((config) => {
   const token = getToken();
   if (token) {
@@ -15,6 +16,7 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+// Handles expired sessions before returning API errors.
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {

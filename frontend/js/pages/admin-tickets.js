@@ -11,6 +11,7 @@ const state = { page: 1, requestId: 0 };
 let searchDebounce;
 
 function renderTickets(response) {
+  // Renders the administrator ticket table and pagination.
   const visibleOpen = response.items.filter((ticket) => ["open", "in_progress"].includes(ticket.status)).length;
   const visibleOverdue = response.items.filter((ticket) => ticket.is_overdue).length;
   const visibleEdited = response.items.filter((ticket) => ticket.last_edited_by_employee).length;
@@ -59,6 +60,7 @@ function renderTickets(response) {
 }
 
 async function loadTickets(showLoading = true) {
+  // Loads the administrator ticket page using current filters.
   const list = document.querySelector("#ticket-list");
   const requestId = ++state.requestId;
   if (showLoading) setTableLoading(list, 8, true);
@@ -86,6 +88,7 @@ async function loadTickets(showLoading = true) {
 }
 
 function hasActiveFilters() {
+  // Reports whether any administrator ticket filter is selected.
   return Boolean(
     document.querySelector("#ticket-search").value.trim()
     || document.querySelector("#status-filter").value
@@ -95,12 +98,14 @@ function hasActiveFilters() {
 }
 
 function reloadFromFilterChange() {
+  // Resets pagination and reloads tickets after a filter change.
   state.page = 1;
   void loadTickets();
 }
 
 class AdminTicketsPage {
   static async init() {
+  // Initializes administrator ticket-list controls and data.
   const user = await requireRole("admin");
   if (!user) return;
   renderNavbar("#navbar", user);

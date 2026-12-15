@@ -6,25 +6,30 @@ let currentUser;
 
 export class AuthSession {
   static saveToken(token) {
+  // Stores the access token in session storage.
   sessionStorage.setItem(TOKEN_KEY, token);
 }
 
   static getToken() {
+  // Retrieves the current access token.
   return sessionStorage.getItem(TOKEN_KEY);
 }
 
   static clearSession() {
+  // Removes the token and cached user session.
   sessionStorage.removeItem(TOKEN_KEY);
   currentUser = undefined;
 }
 
   static async getCurrentUser() {
+  // Loads and caches the authenticated user.
   if (currentUser) return currentUser;
   currentUser = await get("/auth/me");
   return currentUser;
 }
 
   static async requireRole(role) {
+  // Verifies authentication and the required user role.
   if (!getToken()) {
     clearSession();
     window.location.href = "/index.html";
@@ -49,6 +54,7 @@ export class AuthSession {
 }
 
   static async logout() {
+  // Confirms logout and redirects to the login page.
   const confirmed = await confirmAction({
     title: "Log out?",
     text: "You will need to log in again to continue.",
@@ -62,6 +68,7 @@ export class AuthSession {
 }
 
   static redirectByRole(user) {
+  // Redirects the user to the correct role dashboard.
   if (user?.role === "admin") {
     window.location.href = "/admin/tickets.html";
   } else if (user?.role === "employee") {

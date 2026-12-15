@@ -21,6 +21,7 @@ let searchDebounce;
 const modal = new window.bootstrap.Modal(document.querySelector("#new-ticket-modal"));
 
 function renderTickets(response) {
+  // Renders the employee ticket table and pagination.
   const visibleOpen = response.items.filter((ticket) => ["open", "in_progress"].includes(ticket.status)).length;
   const visibleOverdue = response.items.filter((ticket) => ticket.is_overdue).length;
   document.querySelector("#employee-total").textContent = response.total;
@@ -64,6 +65,7 @@ function renderTickets(response) {
 }
 
 async function loadTickets(showLoading = true) {
+  // Loads the employee ticket page using the current filters.
   const list = document.querySelector("#ticket-list");
   const requestId = ++state.requestId;
   if (showLoading) setTableLoading(list, 7, true);
@@ -89,6 +91,7 @@ async function loadTickets(showLoading = true) {
 }
 
 function hasActiveFilters() {
+  // Reports whether any employee ticket filter is selected.
   return Boolean(
     document.querySelector("#ticket-search").value.trim()
     || document.querySelector("#status-filter").value
@@ -97,11 +100,13 @@ function hasActiveFilters() {
 }
 
 function reloadFromFilterChange() {
+  // Resets pagination and reloads tickets after a filter change.
   state.page = 1;
   void loadTickets();
 }
 
 function validateImage(file) {
+  // Validates an optional ticket image's type and size.
   if (!file) return true;
   const validType = ["image/jpeg", "image/png"].includes(file.type);
   if (!validType || file.size > 2 * 1024 * 1024) {
@@ -112,6 +117,7 @@ function validateImage(file) {
 }
 
 async function createTicket() {
+  // Creates a ticket and optionally uploads its image.
   const button = "#create-ticket-button";
   const image = document.querySelector("#ticket-image").files[0];
   if (!validateImage(image)) return;
@@ -150,6 +156,7 @@ async function createTicket() {
 
 class EmployeeTicketsPage {
   static async init() {
+  // Initializes employee ticket-list controls and initial data.
   const user = await requireRole("employee");
   if (!user) return;
 

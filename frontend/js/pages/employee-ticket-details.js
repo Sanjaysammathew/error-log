@@ -23,15 +23,18 @@ const editModal = new window.bootstrap.Modal(document.querySelector("#edit-ticke
 const uploadModal = new window.bootstrap.Modal(document.querySelector("#upload-image-modal"));
 
 function goBackWithError(message) {
+  // Shows an error and returns to the employee ticket list.
   notify.error(message);
   window.setTimeout(() => { window.location.href = "/employee/tickets.html"; }, 300);
 }
 
 function isNotFound(error) {
+  // Checks whether an API error indicates a missing ticket.
   return error?.response?.status === 404;
 }
 
 function relativeDueDate(isoDate) {
+  // Builds relative due-date text and status styling.
   const dueTime = new Date(isoDate).getTime();
   if (Number.isNaN(dueTime)) return "";
   const remaining = dueTime - Date.now();
@@ -46,6 +49,7 @@ function relativeDueDate(isoDate) {
 }
 
 function dueDateMarkup(ticket) {
+  // Builds the ticket due-date display markup.
   if (!ticket.due_date) return "—";
   const date = escapeHtml(formatDate(ticket.due_date));
   if (["resolved", "closed"].includes(ticket.status)) return date;
@@ -53,10 +57,12 @@ function dueDateMarkup(ticket) {
 }
 
 function metadataItem(icon, label, value) {
+  // Builds one ticket metadata item.
   return `<div class="metadata-item"><span class="metadata-icon"><i class="bi ${icon}" aria-hidden="true"></i></span><div><span class="metadata-label">${label}</span><div class="metadata-value">${value}</div></div></div>`;
 }
 
 function renderTicket(ticket) {
+  // Renders employee ticket details and available actions.
   const canModify = ticket.status === "open";
   const canUpload = canModify && !ticket.image_url;
   const image = ticket.image_url
@@ -110,6 +116,7 @@ function renderTicket(ticket) {
 }
 
 async function loadTicket() {
+  // Loads the requested employee ticket.
   try {
     state.ticket = await TicketAPI.getById(ticketId);
     renderTicket(state.ticket);
@@ -123,6 +130,7 @@ async function loadTicket() {
 }
 
 function renderRemarks(response, scrollToLatest = false) {
+  // Renders ticket remarks and their pagination controls.
   const list = document.querySelector("#remarks-list");
   const empty = document.querySelector("#remarks-empty");
   state.remarksTotal = response.total;
@@ -152,6 +160,7 @@ function renderRemarks(response, scrollToLatest = false) {
 }
 
 async function loadRemarks(scrollToLatest = false) {
+  // Loads one paginated page of ticket remarks.
   try {
     renderRemarks(
       await RemarkAPI.getAll(ticketId, state.remarksPage, PAGE_SIZE),
@@ -164,12 +173,14 @@ async function loadRemarks(scrollToLatest = false) {
 }
 
 function openEditModal() {
+  // Opens the employee ticket edit form with current values.
   document.querySelector("#edit-title").value = state.ticket.title;
   document.querySelector("#edit-description").value = state.ticket.description || "";
   editModal.show();
 }
 
 async function saveTicket() {
+  // Saves employee ticket changes and refreshes the details.
   setButtonLoading("#save-ticket-button", true);
   try {
     state.ticket = await TicketAPI.updateMine(ticketId, {
@@ -187,6 +198,7 @@ async function saveTicket() {
 }
 
 function validateImage(file) {
+  // Validates an employee image upload.
   if (!file) {
     notify.error("Please choose an image.");
     return false;
@@ -199,6 +211,7 @@ function validateImage(file) {
 }
 
 async function uploadImage() {
+  // Uploads the selected ticket image.
   const file = document.querySelector("#detail-image").files[0];
   if (!validateImage(file)) return;
 
@@ -217,6 +230,7 @@ async function uploadImage() {
 }
 
 async function removeImage() {
+  // Confirms and removes the ticket image.
   const confirmed = await confirmAction({
     title: "Remove screenshot?",
     text: "This will permanently remove the attached image.",
@@ -236,6 +250,7 @@ async function removeImage() {
 }
 
 async function addRemark() {
+  // Adds a remark to the employee ticket.
   setButtonLoading("#add-remark-button", true);
   try {
     await RemarkAPI.add(ticketId, document.querySelector("#remark-text").value.trim());
@@ -252,6 +267,7 @@ async function addRemark() {
 }
 
 async function markTicketSeen() {
+  // Marks the ticket's latest activity as seen.
   try {
     await TicketAPI.markSeen(ticketId);
     await refreshUnreadCount({ force: true });
@@ -261,11 +277,13 @@ async function markTicketSeen() {
 }
 
 function updateRemarkCount() {
+  // Updates the visible remark character count.
   document.querySelector("#remark-count").textContent = String(document.querySelector("#remark-text").value.length);
 }
 
 class EmployeeTicketDetailsPage {
   static async init() {
+  // Initializes employee ticket-detail controls and data.
   const user = await requireRole("employee");
   if (!user) return;
   state.user = user;
