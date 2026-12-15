@@ -313,13 +313,9 @@ class TicketService:
             return ticket
         now = datetime.now(timezone.utc)
         if "priority" in changes and changes["priority"] != ticket.priority:
-            recalculated_due_date = _calculate_due_date(
-                changes["priority"], ticket.created_at, ticket.extended_days
+            changes["due_date"] = _calculate_due_date(
+                changes["priority"], now, ticket.extended_days
             )
-            due_date_candidates = [now, _as_utc(recalculated_due_date)]
-            if ticket.extended_days > 0 and ticket.due_date is not None:
-                due_date_candidates.append(_as_utc(ticket.due_date))
-            changes["due_date"] = max(due_date_candidates)
         old_values = {field: getattr(ticket, field) for field in changes}
         for field, value in changes.items():
             setattr(ticket, field, value)
