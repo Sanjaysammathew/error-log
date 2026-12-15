@@ -15,23 +15,6 @@ ErrorLog is a role-based error and issue management system. Employees report tec
 - Optional email notifications through Mailjet.
 - Request logging, centralized exception handling, validation, and migrations.
 
-## Architecture
-
-```text
-Browser
-  └── Static HTML/CSS/JavaScript frontend
-        └── REST API with bearer JWT authentication
-              └── FastAPI application
-                    ├── Routers       HTTP endpoints and authorization
-                    ├── Services      Business rules and workflows
-                    ├── Repositories  Database access
-                    ├── Schemas       Pydantic validation
-                    ├── Models        SQLAlchemy entities
-                    └── PostgreSQL    Persistent data and migrations
-```
-
-The frontend is a static application and requires no Node.js build step. It communicates with the backend through the API clients in `frontend/js/api/`.
-
 ## Technology stack
 
 ### Backend
@@ -112,8 +95,6 @@ Copy `backend/.env.example` to `backend/.env`. Settings are loaded through Pydan
 | `TEST_DATABASE_*` | Separate database used by tests |
 | `JWT_SECRET_KEY` | Token signing secret; use a random value of 32+ characters |
 | `JWT_ALGORITHM` / `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | Token signing and lifetime |
-| `CORS_ORIGINS` | Comma-separated frontend origins allowed by the API |
-| `UPLOAD_DIR` | Ticket image storage directory |
 | `ADMIN_*` | Optional administrator account seeded at startup |
 | `MAILJET_*` / `MAIL_*` | Optional email notification settings |
 
@@ -150,7 +131,7 @@ cd frontend
 python -m http.server 3000
 ```
 
-Open <http://127.0.0.1:3000>. Serve the frontend over HTTP rather than opening `index.html` directly. If the port or API address changes, update both `frontend/js/config.js` and `CORS_ORIGINS`.
+Open <http://127.0.0.1:3000>. Serve the frontend over HTTP rather than opening `index.html` directly. If the API address changes, update `frontend/js/config.js`.
 
 ## API overview
 
@@ -200,6 +181,3 @@ python -m alembic revision --autogenerate -m "describe the change"
 - Use a separate database user with only required permissions.
 - Review ticket history when investigating changes.
 
-## License
-
-No license has been declared for this project yet.
