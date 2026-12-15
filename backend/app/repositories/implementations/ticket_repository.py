@@ -325,7 +325,7 @@ class TicketRepository(TicketInterface):
         if ticket_id is not None:
             query = query.where(TicketHistory.ticket_id == ticket_id)
         result = await self.db.execute(
-            query.order_by(TicketHistory.created_at.asc(), TicketHistory.id.asc())
+            query.order_by(TicketHistory.created_at.desc(), TicketHistory.id.desc())
             .offset(offset)
             .limit(limit)
         )

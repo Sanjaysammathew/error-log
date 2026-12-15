@@ -57,12 +57,35 @@ def test_history_records_valid_status_transition(
     assert response.status_code == 200
     items = response.json()["items"]
     assert len(items) == 2
-    assert items[1]["action"] == "field_updated"
-    assert items[1]["field_name"] == "status"
-    assert (items[1]["previous_value"], items[1]["new_value"]) == (
+    assert items[0]["action"] == "field_updated"
+    assert items[0]["field_name"] == "status"
+    assert (items[0]["previous_value"], items[0]["new_value"]) == (
         "open",
         "in_progress",
     )
+
+
+def test_history_returns_newest_entry_first(
+    client, employee_headers, admin_headers
+):
+    ticket = create_ticket(client, employee_headers)
+    update_response = client.patch(
+        f"/tickets/{ticket['id']}/status",
+        json={"status": "in_progress"},
+        headers=admin_headers,
+    )
+    assert update_response.status_code == 200
+
+    response = client.get(
+        f"/tickets/{ticket['id']}/history?page=1&size=1",
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == 2
+    assert body["items"][0]["action"] == "field_updated"
+    assert body["items"][0]["field_name"] == "status"
 
 
 def test_missing_ticket_history_is_404(client, admin_headers):

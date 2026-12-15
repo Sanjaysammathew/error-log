@@ -335,6 +335,7 @@ async function reloadAll() {
   try {
     state.ticket = await TicketAPI.getById(ticketId);
     renderDetails(state.ticket);
+    state.historyPage = 1;
     await Promise.all([loadRemarks(), loadHistory()]);
   } catch (error) {
     if (isNotFound(error)) goBackWithError("Ticket not found.");
